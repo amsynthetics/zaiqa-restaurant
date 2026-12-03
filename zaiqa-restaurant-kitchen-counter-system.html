@@ -962,6 +962,24 @@
           .then(function (res) { if (res.error) setServer(false); },
                 function () { setServer(false); });
       }
+      /* Stock deduction — order confirm hote hi (preparing) deduct_stock_for_order call ho.
+         Double-deduction se bachne ke liye pehle stock_movements check karte hain. */
+      var deductingIds = {};
+      function deductForOrder(o) {
+        if (!sb || !sbOnline || !o.sbId || o.deducted || deductingIds[o.sbId]) return;
+        deductingIds[o.sbId] = true;
+        sb.from("stock_movements").select("id").eq("order_id", o.sbId).eq("movement_type", "used").limit(1)
+          .then(function (res) {
+            if (res.error) { delete deductingIds[o.sbId]; return; }
+            if (res.data && res.data.length) { o.deducted = true; saveState(); delete deductingIds[o.sbId]; return; }
+            return sb.rpc("deduct_stock_for_order", { p_order_id: o.sbId }).then(function (r2) {
+              delete deductingIds[o.sbId];
+              if (r2.error) { toast("Order #" + o.no + " — stock deduction nahi hui, dobara try karein"); return; }
+              o.deducted = true;
+              saveState();
+            }, function () { delete deductingIds[o.sbId]; toast("Order #" + o.no + " — stock deduction nahi hui, dobara try karein"); });
+          }, function () { delete deductingIds[o.sbId]; });
+      }
       function sbSyncPaid(o) {
         if (!sb || !sbOnline || !o.sbId) return;
         var total = orderTotal(o);
@@ -1198,6 +1216,7 @@
           o.status = STATUSES[i + 1];
           saveState();
           sbSyncStatus(o);
+          if (o.status !== "received" && !o.deducted) deductForOrder(o);
           toast("Order #" + o.no + " — " + STATUS_LABEL[o.status]);
           renderAll();
         }
