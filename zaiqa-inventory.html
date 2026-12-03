@@ -607,8 +607,10 @@
     /* ================= HELPERS ================= */
     function $(id){ return document.getElementById(id); }
     function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-    function fmtRs(n){ var r = Math.round(n); return "Rs " + r.toLocaleString("en-US"); }
-    function fmtQty(n){ var r = Math.round(n*100)/100; return (Object.is(r,-0) ? 0 : r).toLocaleString("en-US",{maximumFractionDigits:2}); }
+    // Display rounding — sirf dikhane ke liye hai; booked hisab (foodCost/bookedIn/dailyFigures) is se nahi badalta.
+    // Raqam zyada se zyada 2 decimal, quantity zyada se zyada 3 decimal — raw float kabhi screen par nahi aata.
+    function fmtRs(n){ var r = Math.round(n*100)/100; return "Rs " + r.toLocaleString("en-US",{minimumFractionDigits:0, maximumFractionDigits:2}); }
+    function fmtQty(n){ var r = Math.round(n*1000)/1000; return (Object.is(r,-0) ? 0 : r).toLocaleString("en-US",{maximumFractionDigits:3}); }
     function fmtDate(ds){
       if (!ds) return "";
       var p = ds.split("-"); if (p.length!==3) return ds;
@@ -746,7 +748,7 @@
             var lineCost = p[1] * (ING[p[0]] ? ING[p[0]].cost : 0);
             if (isDeal) return '<div class="ing-row"><span class="inm">' + esc(p[0]) + '</span><span style="font-weight:700">' + fmtQty(p[1]) + '</span><span class="unit">' + esc(unit) + '</span><span class="cost">' + fmtRs(lineCost) + '</span></div>';
             return '<div class="ing-row"><span class="inm">' + esc(p[0]) + '</span>' +
-              '<input type="number" min="0" step="0.01" value="' + p[1] + '" data-rec-ing="' + esc(p[0]) + '" inputmode="decimal" aria-label="' + esc(name + " — " + p[0]) + '" />' +
+              '<input type="number" min="0" step="0.01" value="' + (Math.round(p[1]*1000)/1000) + '" data-rec-ing="' + esc(p[0]) + '" inputmode="decimal" aria-label="' + esc(name + " — " + p[0]) + '" />' +
               '<span class="unit">' + esc(unit) + '</span><span class="cost">' + fmtRs(lineCost) + '</span></div>';
           }).join("");
           var compNote = "";
