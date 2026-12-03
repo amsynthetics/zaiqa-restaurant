@@ -929,7 +929,7 @@
       var rows = [];
       body.querySelectorAll("input[data-rec-ing]").forEach(function(inp){
         var v = parseFloat(inp.value);
-        rows.push([inp.getAttribute("data-rec-ing"), isNaN(v) || v < 0 ? 0 : v]);
+        rows.push([inp.getAttribute("data-rec-ing"), round3(isNaN(v) || v < 0 ? 0 : v)]);
       });
       state.recipes[item] = rows;
       saveState(); renderAll();
@@ -1409,7 +1409,7 @@
       recRows.forEach(function(r){
         var ingName = INV_NAME[r.inventory_item_id];
         if (!ingName) return;
-        (byMenu[r.menu_item_id] = byMenu[r.menu_item_id] || []).push([ingName, Number(r.qty_per_serving)]);
+        (byMenu[r.menu_item_id] = byMenu[r.menu_item_id] || []).push([ingName, round3(Number(r.qty_per_serving))]);
       });
       var newRecipes = clone(state.recipes);
       Object.keys(newRecipes).forEach(function(dish){
