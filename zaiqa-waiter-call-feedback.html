@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ur">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Zaiqa — Waiter Call + Feedback</title>
+    <style>
+      :root{
+        --bg:#fdf6ec;
+        --bg-soft:#f7ecd9;
+        --card:#ffffff;
+        --card-2:#fffaf1;
+        --ink:#221a12;
+        --ink-2:#5c4f3d;
+        --ink-3:#8a7a63;
+        --line:#e8dcc4;
+        --line-strong:#d9c9a3;
+        --green:#14532d;
+        --green-2:#166534;
+        --green-soft:#e6f2e7;
+        --amber:#b45309;
+        --amber-2:#d97706;
+        --amber-soft:#fef3c7;
+        --gold:#f59e0b;
+        --red:#b91c1c;
+        --red-soft:#fee2e2;
+        --shadow:0 10px 28px rgba(90,60,10,.10), 0 2px 6px rgba(90,60,10,.06);
+        --radius:18px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#161310;
+          --bg-soft:#1e1a15;
+          --card:#221e19;
+          --card-2:#282219;
+          --ink:#f5ecdc;
+          --ink-2:#cbbfa8;
+          --ink-3:#9a8b73;
+          --line:#3a332a;
+          --line-strong:#4d4335;
+          --green:#22c55e;
+          --green-2:#4ade80;
+          --green-soft:#16301f;
+          --amber:#fbbf24;
+          --amber-2:#f59e0b;
+          --amber-soft:#3a2c0e;
+          --gold:#fbbf24;
+          --red:#f87171;
+          --red-soft:#3b1717;
+          --shadow:0 10px 28px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Segoe UI", system-ui, -apple-system, "Noto Sans", Roboto, sans-serif;
+        line-height:1.55;
+      }
+      button, input, textarea, select{font:inherit}
+      button, [role="button"]{min-height:44px}
+      a{color:var(--green-2)}
+      .wrap{max-width:640px;margin:0 auto;padding:0 16px 40px}
+
+      /* ---------- Header ---------- */
+      .brand{
+        text-align:center;
+        padding:26px 16px 18px;
+        background:linear-gradient(180deg, var(--bg-soft), var(--bg));
+        border-bottom:1px solid var(--line);
+        margin:0 -16px;
+        padding-left:16px;padding-right:16px;
+      }
+      .brand-mark{
+        display:inline-flex;align-items:center;justify-content:center;
+        width:52px;height:52px;border-radius:50%;
+        background:var(--green);color:#fef3c7;
+        font-family:Georgia,"Times New Roman",serif;
+        font-size:26px;font-weight:700;letter-spacing:.02em;
+        margin-bottom:8px;
+      }
+      @media (prefers-color-scheme: dark){ .brand-mark{background:#166534} }
+      .brand h1{
+        font-family:Georgia,"Times New Roman",serif;
+        font-size:34px;line-height:1.1;margin:0;letter-spacing:.06em;
+        color:var(--ink);font-weight:700;
+      }
+      .brand .tag{margin:4px 0 0;color:var(--amber);font-weight:600;font-size:14px;letter-spacing:.04em}
+      .brand .addr{margin:8px 0 0;color:var(--ink-2);font-size:13.5px}
+      .brand .addr a{color:var(--ink-2);font-weight:700;text-decoration:none;border-bottom:1px dotted var(--line-strong)}
+      .live-line{margin-top:10px;font-size:12.5px;color:var(--ink-3)}
+      .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;vertical-align:1px;margin-right:5px}
+      .offline-note{
+        display:none;margin:10px auto 0;max-width:520px;
+        background:var(--amber-soft);border:1px solid var(--amber-2);color:var(--ink);
+        border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.5;
+      }
+      .offline-note.show{display:block}
+
+      /* ---------- Tabs ---------- */
+      .tabs{
+        display:flex;gap:6px;background:var(--card);
+        border:1px solid var(--line);border-radius:999px;padding:5px;
+        margin:18px 0 18px;box-shadow:var(--shadow);
+        position:sticky;top:10px;z-index:20;
+      }
+      .tab{
+        flex:1;border:0;background:transparent;color:var(--ink-2);
+        border-radius:999px;padding:11px 8px;cursor:pointer;
+        font-weight:700;font-size:15px;position:relative;
+        display:flex;align-items:center;justify-content:center;gap:8px;
+      }
+      .tab[aria-selected="true"]{background:var(--green);color:#fff}
+      @media (prefers-color-scheme: dark){ .tab[aria-selected="true"]{background:#166534} }
+      .tab .sub{display:block;font-size:11px;font-weight:500;opacity:.75}
+      .badge{
+        min-width:24px;height:24px;padding:0 7px;border-radius:999px;
+        background:var(--red);color:#fff;font-size:12.5px;font-weight:800;
+        display:none;align-items:center;justify-content:center;line-height:1;
+      }
+      .badge.show{display:inline-flex}
+      .badge.pulse{animation:pulse .5s ease 3}
+      @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+      @media (prefers-reduced-motion: reduce){ .badge.pulse{animation:none} }
+
+      .pane{display:none}
+      .pane.active{display:block}
+
+      /* ---------- Cards ---------- */
+      .card{
+        background:var(--card);border:1px solid var(--line);
+        border-radius:var(--radius);box-shadow:var(--shadow);
+        padding:20px 18px;margin-bottom:16px;
+      }
+      .card h2{
+        font-family:Georgia,"Times New Roman",serif;
+        font-size:21px;margin:0 0 4px;line-height:1.25;
+      }
+      .card .hint{margin:0 0 14px;color:var(--ink-2);font-size:14px}
+      .step-label{
+        font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+        color:var(--amber);margin:0 0 10px;
+      }
+
+      /* Table grid */
+      .tables{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+      @media (min-width:480px){ .tables{grid-template-columns:repeat(6,1fr)} }
+      .tbtn{
+        border:1.5px solid var(--line-strong);background:var(--card-2);
+        color:var(--ink);border-radius:12px;padding:10px 4px;cursor:pointer;
+        font-weight:700;font-size:16px;min-height:52px;line-height:1.15;
+      }
+      .tbtn small{display:block;font-size:10.5px;font-weight:600;color:var(--ink-3)}
+      .tbtn[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+      .tbtn[aria-pressed="true"] small{color:#bbf7d0}
+      .tbtn.has-call{border-color:var(--amber-2);background:var(--amber-soft)}
+      .tbtn.has-call[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
+      .custom-row{display:flex;gap:9px;margin-top:10px}
+      .custom-row input{
+        flex:1;min-width:0;border:1.5px solid var(--line-strong);border-radius:12px;
+        background:var(--card-2);color:var(--ink);padding:10px 12px;min-height:48px;font-size:15px;
+      }
+      .custom-row input:focus{outline:2px solid var(--green-2);outline-offset:1px}
+
+      .call-btn{
+        width:100%;margin-top:16px;border:0;border-radius:14px;cursor:pointer;
+        background:var(--green);color:#fff;font-size:18px;font-weight:800;
+        padding:16px 14px;min-height:58px;letter-spacing:.01em;
+      }
+      .call-btn:disabled{background:var(--line-strong);color:var(--card);cursor:not-allowed;opacity:.65}
+      .call-btn:active:not(:disabled){transform:scale(.99)}
+      .call-note{text-align:center;color:var(--ink-3);font-size:12.5px;margin:9px 0 0}
+
+      .msg{
+        display:none;border-radius:12px;padding:13px 14px;font-size:14.5px;margin-top:14px;line-height:1.5;
+      }
+      .msg.show{display:block}
+      .msg.ok{background:var(--green-soft);border:1px solid var(--green-2);color:var(--ink)}
+      .msg.warn{background:var(--amber-soft);border:1px solid var(--amber-2);color:var(--ink)}
+      .msg strong{color:var(--green-2)}
+      .msg .undo{
+        display:inline-block;margin-top:8px;background:none;border:1px solid currentColor;
+        color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:13px;min-height:36px;
+      }
+
+      /* Stars */
+      .stars{display:flex;gap:6px;justify-content:center;margin:6px 0 4px}
+      .star{
+        background:none;border:0;cursor:pointer;padding:6px 4px;min-width:52px;min-height:52px;
+        font-size:40px;line-height:1;color:var(--line-strong);
+      }
+      .star.on{color:var(--gold)}
+      .star:focus-visible{outline:2px solid var(--green-2);border-radius:8px}
+      .star-word{text-align:center;font-weight:700;color:var(--amber);min-height:24px;font-size:15.5px;margin:0 0 8px}
+      textarea{
+        width:100%;border:1.5px solid var(--line-strong);border-radius:12px;
+        background:var(--card-2);color:var(--ink);padding:12px;font-size:15px;
+        min-height:84px;resize:vertical;
+      }
+      textarea:focus{outline:2px solid var(--green-2);outline-offset:1px}
+      .fb-table{margin-top:12px;font-size:14px;color:var(--ink-2)}
+      .fb-table select{
+        border:1.5px solid var(--line-strong);border-radius:10px;background:var(--card-2);
+        color:var(--ink);padding:8px 10px;min-height:44px;font-size:15px;margin-left:6px;
+      }
+      .submit-btn{
+        width:100%;margin-top:16px;border:0;border-radius:14px;cursor:pointer;
+        background:var(--amber-2);color:#fff;font-size:17px;font-weight:800;
+        padding:15px 14px;min-height:56px;
+      }
+      .submit-btn:disabled{background:var(--line-strong);cursor:not-allowed;opacity:.65}
+
+      /* ---------- Staff ---------- */
+      .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+      .stat{
+        background:var(--card);border:1px solid var(--line);border-radius:14px;
+        box-shadow:var(--shadow);padding:14px 8px;text-align:center;
+      }
+      .stat .num{font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.1}
+      .stat .num.alert{color:var(--red)}
+      .stat .lbl{font-size:12px;color:var(--ink-2);font-weight:600;margin-top:2px}
+      .stat .stars-mini{color:var(--gold);font-size:14px;letter-spacing:1px}
+
+      .call-item{
+        display:flex;gap:12px;align-items:center;
+        border:1.5px solid var(--amber-2);background:var(--amber-soft);
+        border-radius:14px;padding:13px 14px;margin-bottom:10px;
+      }
+      .call-item.fresh{animation:flash 1s ease 2}
+      @keyframes flash{0%{box-shadow:0 0 0 0 rgba(217,119,6,.0)}50%{box-shadow:0 0 0 5px rgba(217,119,6,.35)}100%{box-shadow:0 0 0 0 rgba(217,119,6,0)}}
+      @media (prefers-reduced-motion: reduce){ .call-item.fresh{animation:none} }
+      .call-table{
+        flex:none;width:58px;height:58px;border-radius:12px;background:var(--green);color:#fff;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;
+      }
+      .call-table b{font-size:22px}
+      .call-table span{font-size:10px;font-weight:700;letter-spacing:.06em}
+      .call-info{flex:1;min-width:0}
+      .call-info .t1{font-weight:800;font-size:16px}
+      .call-info .t2{color:var(--ink-2);font-size:13.5px}
+      .done-btn{
+        flex:none;border:0;border-radius:11px;background:var(--green);color:#fff;
+        font-weight:800;font-size:14.5px;padding:11px 14px;cursor:pointer;min-height:48px;
+      }
+      .empty{
+        border:1.5px dashed var(--line-strong);border-radius:14px;
+        padding:22px 16px;text-align:center;color:var(--ink-2);font-size:14.5px;background:var(--card-2);
+      }
+      .empty b{color:var(--ink);display:block;font-size:15.5px;margin-bottom:3px}
+
+      .fb-item{
+        border:1px solid var(--line);border-radius:14px;background:var(--card-2);
+        padding:13px 14px;margin-bottom:10px;
+      }
+      .fb-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+      .fb-stars{color:var(--gold);font-size:19px;letter-spacing:2px;line-height:1}
+      .fb-stars .off{color:var(--line-strong)}
+      .fb-meta{font-size:12.5px;color:var(--ink-3);font-weight:600}
+      .fb-comment{margin:7px 0 0;font-size:14.5px;color:var(--ink)}
+      .fb-comment.none{color:var(--ink-3);font-style:italic}
+
+      .hist-item{
+        display:flex;gap:12px;align-items:center;
+        border:1px solid var(--line);border-radius:14px;background:var(--card-2);
+        padding:12px 14px;margin-bottom:10px;
+      }
+      .hist-info{flex:1;min-width:0}
+      .hist-info .t1{font-weight:800;font-size:15.5px}
+      .hist-info .t2{color:var(--ink-2);font-size:13px}
+      .chip{
+        flex:none;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;letter-spacing:.02em;
+      }
+      .chip.done{background:var(--green-soft);color:var(--green-2);border:1px solid var(--green-2)}
+      .chip.cancelled{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+
+      footer{
+        text-align:center;color:var(--ink-3);font-size:13px;margin-top:22px;line-height:1.7;
+      }
+      footer a{color:var(--ink-2);font-weight:700;text-decoration:none}
+      .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">Z</div>
+        <h1>ZAIQA</h1>
+        <p class="tag">Restaurant — Lazeez Khana, Behtareen Khidmat</p>
+        <p class="addr">Main Lari Adda Road, Nakkatut, Tehsil Pindi Gheb<br />
+          Rabta: <a href="tel:03001000237">0300-1000237</a></p>
+        <p class="live-line"><span class="live-dot" aria-hidden="true"></span>Khula hai — Rozana subah 11:00 baje se raat 11:00 baje tak</p>
+        <p class="offline-note" id="offlineNote" role="status">Offline mode — server se rabta nahi ho raha. Calls aur feedback abhi sirf isi device par nazar aayenge; rabta wapas aate hi dobara koshish karein.</p>
+      </header>
+
+      <!-- Tabs -->
+      <div class="tabs" role="tablist" aria-label="View chunein">
+        <button class="tab" id="tab-customer" role="tab" aria-selected="true" aria-controls="pane-customer">
+          Customer<span class="sub">Waiter bulayein · Feedback dein</span>
+        </button>
+        <button class="tab" id="tab-staff" role="tab" aria-selected="false" aria-controls="pane-staff">
+          Staff<span class="sub">Calls · Ratings</span>
+          <span class="badge" id="callBadge" aria-label="Active calls">0</span>
+        </button>
+      </div>
+
+      <!-- ============ CUSTOMER VIEW ============ -->
+      <section class="pane active" id="pane-customer" role="tabpanel" aria-labelledby="tab-customer">
+
+        <div class="card">
+          <p class="step-label">Waiter Call</p>
+          <h2>Waiter ko apni table par bulayein</h2>
+          <p class="hint">Apna table number chunein aur button dabayein — waiter ko foran pata chal jayega ke aap ko zaroorat hai.</p>
+
+          <div class="tables" id="tableGrid" role="group" aria-label="Table number chunein"></div>
+
+          <div class="custom-row">
+            <input type="number" id="customTable" inputmode="numeric" min="1" max="12"
+              placeholder="Ya apna table number yahan likhein (1 se 12 tak)" aria-label="Table number likhein" />
+          </div>
+
+          <button class="call-btn" id="callBtn" disabled>Waiter Bulayein</button>
+          <p class="call-note">Button dabate hi staff screen par aap ki call nazar aa jayegi.</p>
+
+          <div class="msg" id="callMsg" role="status"></div>
+        </div>
+
+        <div class="card">
+          <p class="step-label">Feedback</p>
+          <h2>Khana aur khidmat kaisi lagi?</h2>
+          <p class="hint">Khana khanay ke baad apni raaye dein — aap ka feedback hamari khidmat behtar banata hai.</p>
+
+          <div class="stars" id="starRow" role="radiogroup" aria-label="Rating chunein, 1 se 5 sitaray"></div>
+          <p class="star-word" id="starWord">Sitaray chunein</p>
+
+          <textarea id="commentBox" maxlength="200" aria-label="Apni raaye likhein" placeholder="Apni raaye chand alfaz mein likhein… (maslan: khana bohat lazeez tha, waiter ne jaldi serve kiya)"></textarea>
+
+          <div class="fb-table">
+            <label for="fbTable">Table number (agar batana chahein):
+              <select id="fbTable">
+                <option value="">— Chunein —</option>
+              </select>
+            </label>
+          </div>
+
+          <button class="submit-btn" id="fbBtn" disabled>Feedback Bhejein</button>
+          <div class="msg" id="fbMsg" role="status"></div>
+        </div>
+
+      </section>
+
+      <!-- ============ STAFF VIEW ============ -->
+      <section class="pane" id="pane-staff" role="tabpanel" aria-labelledby="tab-staff">
+
+        <div class="stats">
+          <div class="stat">
+            <div class="num alert" id="statCalls">0</div>
+            <div class="lbl">Active Waiter Calls</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="statFb">0</div>
+            <div class="lbl">Kul Feedback</div>
+          </div>
+          <div class="stat">
+            <div class="num" id="statAvg">—</div>
+            <div class="lbl">Average Rating <span class="stars-mini" id="statAvgStars"></span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="step-label">Staff Screen</p>
+          <h2>Active Waiter Calls</h2>
+          <p class="hint">Jis table se call aayi hai woh yahan nazar aayegi. Kaam ho jaye to “Ho Gaya” dabayein.</p>
+          <div id="callList"></div>
+        </div>
+
+        <div class="card">
+          <p class="step-label">Call History</p>
+          <h2>Mukammal aur Cancelled Calls</h2>
+          <p class="hint">Jo calls “Ho Gaya” ho gayi ya customer ne wapas le lein, un ka record yahan hai — sab se nayi sab se pehle.</p>
+          <div id="historyList"></div>
+        </div>
+
+        <div class="card">
+          <p class="step-label">Customer Feedback</p>
+          <h2>Milay Huay Ratings</h2>
+          <p class="hint">Customers ke diye huay sitaray aur un ki raaye, sab se nayi sab se pehle.</p>
+          <div id="fbList"></div>
+        </div>
+
+      </section>
+
+      <footer>
+        Zaiqa Restaurant — Main Lari Adda Road, Nakkatut, Tehsil Pindi Gheb<br />
+        Phone: <a href="tel:03001000237">0300-1000237</a>
+      </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      (function(){
+        "use strict";
+
+        /* ---------- Supabase (Step 3 — live data layer) ---------- */
+        var SUPABASE_URL = "https://opwnzxktrckfxnhipuwy.supabase.co";
+        var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9wd256eGt0cmNrZnhuaGlwdXd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUyNTcsImV4cCI6MjExMTc3MTI1N30.BDTCu_VTz5CmYyEg0LZaB8s5GHP_8Q7yZttn8MLpEW4";
+        var sb = null;
+        var sbOnline = false;
+        try {
+          if (window.supabase && typeof window.supabase.createClient === "function") {
+            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          }
+        } catch (e) { sb = null; }
+
+        function setOnline(on) {
+          sbOnline = on;
+          var note = document.getElementById("offlineNote");
+          if (note) note.classList.toggle("show", !on);
+        }
+
+        /* ---------- State (Supabase na mile to sirf is tab ki memory — offline fallback) ---------- */
+        var calls = [];       // {id, table, time}
+        var feedbacks = [];   // {id, stars, comment, table, time}
+        var history = [];     // {table, callTime, endTime, status: "done" | "cancelled"}
+        var selectedTable = null;
+        var selectedStars = 0;
+        var lastCallId = null;
+        var myCallId = null;  // is customer ki apni sab se nayi call
+        var nextId = 1;
+
+        var TABLE_COUNT = 12;
+        var STAR_WORDS = ["", "Bura laga", "Theek nahi tha", "Theek tha", "Acha tha", "Bohat acha — lazeez!"];
+
+        /* ---------- Elements ---------- */
+        var tabCustomer = document.getElementById("tab-customer");
+        var tabStaff = document.getElementById("tab-staff");
+        var paneCustomer = document.getElementById("pane-customer");
+        var paneStaff = document.getElementById("pane-staff");
+        var badge = document.getElementById("callBadge");
+        var grid = document.getElementById("tableGrid");
+        var customTable = document.getElementById("customTable");
+        var callBtn = document.getElementById("callBtn");
+        var callMsg = document.getElementById("callMsg");
+        var starRow = document.getElementById("starRow");
+        var starWord = document.getElementById("starWord");
+        var commentBox = document.getElementById("commentBox");
+        var fbTable = document.getElementById("fbTable");
+        var fbBtn = document.getElementById("fbBtn");
+        var fbMsg = document.getElementById("fbMsg");
+        var callList = document.getElementById("callList");
+        var fbList = document.getElementById("fbList");
+        var historyList = document.getElementById("historyList");
+
+        /* ---------- Helpers ---------- */
+        function fmtTime(ts){
+          var d = new Date(ts);
+          var h = d.getHours(), m = d.getMinutes();
+          var ap = h >= 12 ? "PM" : "AM";
+          h = h % 12; if (h === 0) h = 12;
+          return h + ":" + (m < 10 ? "0" + m : m) + " " + ap;
+        }
+        function elapsed(ts){
+          var s = Math.floor((Date.now() - ts) / 1000);
+          if (s < 45) return "abhi abhi";
+          var m = Math.floor(s / 60);
+          if (m < 1) return "abhi abhi";
+          if (m === 1) return "1 minute pehle";
+          if (m < 60) return m + " minute pehle";
+          var h = Math.floor(m / 60);
+          return h + (h === 1 ? " ghanta pehle" : " ghantay pehle");
+        }
+        function starStr(n){
+          var out = "";
+          for (var i = 1; i <= 5; i++) out += (i <= n) ? "★" : "☆";
+          return out;
+        }
+        function esc(str){
+          return String(str).replace(/[&<>"']/g, function(c){
+            return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+          });
+        }
+        function activeCallFor(table){
+          for (var i = 0; i < calls.length; i++) if (calls[i].table === table) return calls[i];
+          return null;
+        }
+        function activeCallById(id){
+          for (var i = 0; i < calls.length; i++) if (calls[i].id === id) return calls[i];
+          return null;
+        }
+
+        setInterval(function(){
+          renderCalls(); renderHistory(); // "kitni der pehle" taaza rakhein
+          if (sb) loadFromSupabase();     // backup poll — offline ho to dobara rabta bhi try kare
+        }, 30000);
+
+        /* ---------- Supabase se data load ---------- */
+        function rowToCall(r){
+          return { id: r.id, table: r.table_number, time: new Date(r.called_at).getTime() };
+        }
+        function rowToHistory(r){
+          return {
+            table: r.table_number,
+            callTime: new Date(r.called_at).getTime(),
+            endTime: r.resolved_at ? new Date(r.resolved_at).getTime() : new Date(r.called_at).getTime(),
+            status: r.status === "cancelled" ? "cancelled" : "done"
+          };
+        }
+        function rowToFeedback(r){
+          return {
+            id: r.id,
+            stars: r.rating,
+            comment: r.comment || "",
+            table: (r.table_number === null || r.table_number === undefined) ? null : r.table_number,
+            time: new Date(r.created_at).getTime()
+          };
+        }
+        // Is customer ki apni call agar staff kisi doosri device se mukammal kar de
+        // to customer view ka purana status bhi badal dein. (Is device ne khud resolve
+        // kiya ho to resolveCall pehle hi myCallId null kar chuka hota hai.)
+        function syncMyCallMessage(){
+          if (myCallId === null) return;
+          if (typeof myCallId === "number") return; // offline local call — server se sync nahi hoti
+          if (activeCallById(myCallId)) return;     // abhi bhi active hai — kuch nahi
+          showMsg(callMsg,
+            "Aap ki call ka status update ho gaya hai — staff ne isay mukammal kar diya hai. Shukriya!",
+            "ok");
+          myCallId = null;
+        }
+        function loadFromSupabase(){
+          if (!sb) { setOnline(false); return; }
+          var prevCount = calls.length;
+          var qActive = sb.from("waiter_calls").select("*")
+            .in("status", ["pending", "acknowledged"])
+            .order("called_at", { ascending: true });
+          var qHistory = sb.from("waiter_calls").select("*")
+            .in("status", ["done", "cancelled"])
+            .order("called_at", { ascending: false })
+            .limit(100);
+          var qFeedback = sb.from("feedback").select("*")
+            .order("created_at", { ascending: false })
+            .limit(100);
+          Promise.all([qActive, qHistory, qFeedback]).then(function(res){
+            if (res[0].error || res[1].error || res[2].error){ setOnline(false); return; }
+            setOnline(true);
+            // Offline fallback mein bani local entries (numeric id) server data ke saath rakhein
+            var localCalls = calls.filter(function(c){ return typeof c.id === "number"; });
+            var localHistory = history.filter(function(h){ return h.local; });
+            var localFeedback = feedbacks.filter(function(f){ return typeof f.id === "number"; });
+            calls = (res[0].data || []).map(rowToCall).concat(localCalls)
+              .sort(function(a, b){ return a.time - b.time; });
+            history = localHistory.concat((res[1].data || []).map(rowToHistory))
+              .sort(function(a, b){ return b.endTime - a.endTime; });
+            feedbacks = localFeedback.concat((res[2].data || []).map(rowToFeedback))
+              .sort(function(a, b){ return b.time - a.time; });
+            // Sab se nayi call ko "fresh" highlight ke liye pehchanein
+            var newest = null;
+            calls.forEach(function(c){ if (!newest || c.time > newest.time) newest = c; });
+            if (newest && calls.length > prevCount) lastCallId = newest.id;
+            syncMyCallMessage();
+            updateBadge(calls.length > prevCount);
+            refreshGridMarks();
+            renderStaff();
+          }).catch(function(){ setOnline(false); });
+        }
+        function subscribeRealtime(){
+          if (!sb) return;
+          try {
+            sb.channel("waiter_calls_live")
+              .on("postgres_changes", { event: "INSERT", schema: "public", table: "waiter_calls" }, function(){ loadFromSupabase(); })
+              .on("postgres_changes", { event: "UPDATE", schema: "public", table: "waiter_calls" }, function(){ loadFromSupabase(); })
+              .subscribe();
+          } catch (e) { /* realtime na chale to 30-second poll backup hai */ }
+        }
+
+        /* ---------- Tabs ---------- */
+        function showPane(which){
+          var isCust = which === "customer";
+          tabCustomer.setAttribute("aria-selected", isCust ? "true" : "false");
+          tabStaff.setAttribute("aria-selected", isCust ? "false" : "true");
+          paneCustomer.classList.toggle("active", isCust);
+          paneStaff.classList.toggle("active", !isCust);
+          if (!isCust) renderStaff();
+          window.scrollTo({top: 0, behavior: "smooth"});
+        }
+        tabCustomer.addEventListener("click", function(){ showPane("customer"); });
+        tabStaff.addEventListener("click", function(){ showPane("staff"); });
+
+        /* ---------- Table grid ---------- */
+        var tableBtns = [];
+        for (var t = 1; t <= TABLE_COUNT; t++){
+          (function(n){
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "tbtn";
+            b.setAttribute("aria-pressed", "false");
+            b.innerHTML = n + "<small>Table</small>";
+            b.addEventListener("click", function(){
+              selectTable(n);
+              customTable.value = "";
+            });
+            grid.appendChild(b);
+            tableBtns.push(b);
+          })(t);
+
+          var opt = document.createElement("option");
+          opt.value = t; opt.textContent = "Table " + t;
+          fbTable.appendChild(opt);
+        }
+
+        function selectTable(n){
+          selectedTable = n;
+          tableBtns.forEach(function(b, i){
+            b.setAttribute("aria-pressed", (i + 1 === n) ? "true" : "false");
+          });
+          refreshCallBtn();
+          hideMsg(callMsg);
+        }
+        customTable.addEventListener("input", function(){
+          var v = parseInt(customTable.value, 10);
+          if (v >= 1 && v <= TABLE_COUNT){
+            selectedTable = v;
+            tableBtns.forEach(function(b, i){
+              b.setAttribute("aria-pressed", (i + 1 === v) ? "true" : "false");
+            });
+          } else {
+            // Khali ho ya 1–12 se bahar ho — koi table select nahi
+            selectedTable = null;
+            tableBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+          }
+          refreshCallBtn();
+        });
+
+        function refreshCallBtn(){
+          if (!selectedTable){
+            callBtn.disabled = true;
+            callBtn.textContent = "Pehle Table Number Chunein";
+            return;
+          }
+          callBtn.disabled = false;
+          callBtn.textContent = "Waiter Bulayein — Table " + selectedTable;
+        }
+        refreshCallBtn();
+
+        function refreshGridMarks(){
+          tableBtns.forEach(function(b, i){
+            b.classList.toggle("has-call", !!activeCallFor(i + 1));
+          });
+        }
+
+        /* ---------- Messages ---------- */
+        function showMsg(el, html, kind){
+          el.innerHTML = html;
+          el.className = "msg show " + kind;
+        }
+        function hideMsg(el){ el.className = "msg"; el.innerHTML = ""; }
+
+        /* ---------- Waiter call ---------- */
+        function wireUndo(call){
+          var undo = document.getElementById("undoCall");
+          if (undo) undo.addEventListener("click", function(){
+            resolveCall(call.id, "cancelled");
+          });
+        }
+        function showActiveCallMsg(call, duplicate){
+          var html;
+          if (duplicate){
+            html = "<strong>Table " + call.table + "</strong> ki call pehle se lagi hui hai (" + fmtTime(call.time) + ", " + elapsed(call.time) + "). Waiter jald aa jayega — meherbani karke intezar karein." +
+              '<br /><button type="button" class="undo" id="undoCall">Call Wapas Lein</button>';
+            showMsg(callMsg, html, "warn");
+          } else {
+            html = "<strong>Shukriya!</strong> Table " + call.table + " se waiter ko bula liya gaya hai — waqt: " + fmtTime(call.time) + ". Waiter jald aap ki table par hoga." +
+              '<br /><button type="button" class="undo" id="undoCall">Call Wapas Lein</button>';
+            showMsg(callMsg, html, "ok");
+          }
+          wireUndo(call);
+        }
+
+        callBtn.addEventListener("click", function(){
+          if (!selectedTable) return;
+          var existing = activeCallFor(selectedTable);
+          if (existing){
+            // Duplicate warning ke baad bhi "Call Wapas Lein" button mojood rahe — cancel hamesha mumkin ho
+            myCallId = existing.id;
+            showActiveCallMsg(existing, true);
+            return;
+          }
+          if (sbOnline){
+            // Supabase mein INSERT — status sirf 'pending' (server ki allowed values)
+            var tableNo = selectedTable;
+            callBtn.disabled = true;
+            sb.from("waiter_calls")
+              .insert({ table_number: tableNo, status: "pending" })
+              .select()
+              .single()
+              .then(function(res){
+                callBtn.disabled = false;
+                if (res.error || !res.data){
+                  setOnline(false);
+                  placeLocalCall(tableNo); // insert na ho saka — offline fallback
+                  return;
+                }
+                var call = rowToCall(res.data);
+                if (!activeCallById(call.id)) calls.push(call); // realtime pehle pohanch gaya ho to duplicate na ho
+                lastCallId = call.id;
+                myCallId = call.id;
+                showActiveCallMsg(call, false);
+                updateBadge(true);
+                refreshGridMarks();
+                renderCalls();
+              })
+              .catch(function(){
+                callBtn.disabled = false;
+                setOnline(false);
+                placeLocalCall(tableNo);
+              });
+            return;
+          }
+          placeLocalCall(selectedTable);
+        });
+
+        // Offline fallback: call sirf is device ki memory mein (pehle wala behaviour)
+        function placeLocalCall(tableNo){
+          var call = { id: nextId++, table: tableNo, time: Date.now() };
+          calls.push(call);
+          lastCallId = call.id;
+          myCallId = call.id;
+          showActiveCallMsg(call, false);
+          updateBadge(true);
+          refreshGridMarks();
+          renderCalls();
+        }
+
+        function resolveCall(id, outcome){
+          var target = null;
+          for (var i = 0; i < calls.length; i++) if (calls[i].id === id) target = calls[i];
+          if (!target) return;
+          var newStatus = outcome === "cancelled" ? "cancelled" : "done";
+          // Server wali call (uuid id) ho to Supabase mein bhi status update karein
+          if (sb && typeof id === "string"){
+            sb.from("waiter_calls")
+              .update({ status: newStatus, resolved_at: new Date().toISOString() })
+              .eq("id", id)
+              .then(function(res){ if (res.error) setOnline(false); })
+              .catch(function(){ setOnline(false); });
+          }
+          calls = calls.filter(function(c){ return c.id !== id; });
+          history.unshift({
+            table: target.table,
+            callTime: target.time,
+            endTime: Date.now(),
+            status: newStatus,
+            local: typeof id === "number"
+          });
+          // Customer view ka status bhi foran update ho — purana status na rahe
+          if (id === myCallId){
+            if (outcome === "cancelled"){
+              showMsg(callMsg, "Table " + target.table + " ki call wapas le li gayi hai. Agar phir zaroorat ho to dobara “Waiter Bulayein” dabayein.", "warn");
+            } else {
+              showMsg(callMsg,
+                "<strong>Ho gaya!</strong> Table " + target.table + " ki call mukammal ho gayi hai — waiter aap ki khidmat ke liye aa gaya hai. (Call: " + fmtTime(target.time) + " · Mukammal: " + fmtTime(Date.now()) + ")",
+                "ok");
+            }
+            myCallId = null;
+          }
+          updateBadge(false);
+          refreshGridMarks();
+          renderCalls();
+          renderHistory();
+          renderStats();
+        }
+
+        function updateBadge(pulse){
+          badge.textContent = calls.length;
+          badge.classList.toggle("show", calls.length > 0);
+          if (pulse && calls.length > 0){
+            badge.classList.remove("pulse");
+            void badge.offsetWidth;
+            badge.classList.add("pulse");
+          }
+        }
+
+        /* ---------- Staff: calls list ---------- */
+        function renderCalls(){
+          if (calls.length === 0){
+            callList.innerHTML = '<div class="empty"><b>Koi active call nahi hai</b>Abhi kisi table se waiter nahi bulaya gaya.</div>';
+            return;
+          }
+          var sorted = calls.slice().sort(function(a, b){ return a.time - b.time; });
+          callList.innerHTML = "";
+          sorted.forEach(function(c){
+            var item = document.createElement("div");
+            item.className = "call-item" + (c.id === lastCallId ? " fresh" : "");
+            item.innerHTML =
+              '<div class="call-table"><span>TABLE</span><b>' + c.table + '</b></div>' +
+              '<div class="call-info"><div class="t1">Table ' + c.table + ' — Waiter darkaar hai</div>' +
+              '<div class="t2">Call ka waqt: ' + fmtTime(c.time) + ' · ' + elapsed(c.time) + '</div></div>';
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "done-btn";
+            btn.textContent = "Ho Gaya ✓";
+            btn.setAttribute("aria-label", "Table " + c.table + " ki call mukammal karein");
+            btn.addEventListener("click", function(){ resolveCall(c.id, "done"); });
+            item.appendChild(btn);
+            callList.appendChild(item);
+          });
+        }
+
+        /* ---------- Staff: call history ---------- */
+        function renderHistory(){
+          if (history.length === 0){
+            historyList.innerHTML = '<div class="empty"><b>Abhi koi history nahi hai</b>Koi call mukammal ya cancel hogi to yahan record nazar aayega.</div>';
+            return;
+          }
+          historyList.innerHTML = "";
+          history.forEach(function(h){
+            var item = document.createElement("div");
+            item.className = "hist-item";
+            var done = h.status === "done";
+            item.innerHTML =
+              '<div class="hist-info"><div class="t1">Table ' + h.table + '</div>' +
+              '<div class="t2">Call: ' + fmtTime(h.callTime) + ' · ' + (done ? "Mukammal" : "Cancel") + ': ' + fmtTime(h.endTime) + ' (' + elapsed(h.endTime) + ')</div></div>' +
+              '<span class="chip ' + (done ? "done" : "cancelled") + '">' + (done ? "Ho Gaya ✓" : "Cancelled") + '</span>';
+            historyList.appendChild(item);
+          });
+        }
+
+        /* ---------- Feedback: stars ---------- */
+        var starBtns = [];
+        for (var s = 1; s <= 5; s++){
+          (function(n){
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "star";
+            b.setAttribute("role", "radio");
+            b.setAttribute("aria-checked", "false");
+            b.setAttribute("aria-label", n + " sitaray");
+            b.textContent = "★";
+            b.addEventListener("click", function(){ setStars(n); });
+            starRow.appendChild(b);
+            starBtns.push(b);
+          })(s);
+        }
+        function setStars(n){
+          selectedStars = n;
+          starBtns.forEach(function(b, i){
+            b.classList.toggle("on", i < n);
+            b.setAttribute("aria-checked", (i + 1 === n) ? "true" : "false");
+          });
+          starWord.textContent = n + " / 5 — " + STAR_WORDS[n];
+          fbBtn.disabled = n === 0;
+          hideMsg(fbMsg);
+        }
+
+        fbBtn.addEventListener("click", function(){
+          if (selectedStars === 0) return;
+          var fb = {
+            id: nextId++,
+            stars: selectedStars,
+            comment: commentBox.value.trim(),
+            table: fbTable.value ? parseInt(fbTable.value, 10) : (selectedTable || null),
+            time: Date.now()
+          };
+          feedbacks.unshift(fb);
+          if (sbOnline){
+            // Supabase mein INSERT — order_id abhi null (koi order link nahi)
+            sb.from("feedback")
+              .insert({ table_number: fb.table, rating: fb.stars, comment: fb.comment, order_id: null })
+              .select()
+              .single()
+              .then(function(res){
+                if (res.error || !res.data){ setOnline(false); return; } // local copy fallback ke tor par rehti hai
+                var saved = rowToFeedback(res.data);
+                fb.id = saved.id;
+                fb.time = saved.time;
+                renderFeedback();
+                renderStats();
+              })
+              .catch(function(){ setOnline(false); });
+          }
+          // Pehle form saaf karein, phir confirmation sab se aakhir mein dikhayein —
+          // taake woh chup chaap ghayab na ho aur customer ko wazeh pata chale ke feedback mil gaya hai
+          setStars(0);
+          starWord.textContent = "Sitaray chunein";
+          commentBox.value = "";
+          fbTable.value = "";
+          fbBtn.disabled = true;
+          showMsg(fbMsg,
+            "<strong>✓ Shukriya! Aap ka feedback mil gaya hai.</strong><br />" +
+            "Aap ki rating: " + starStr(fb.stars) + " (" + fb.stars + "/5)" +
+            (fb.table ? " · Table " + fb.table : "") +
+            " · Waqt: " + fmtTime(fb.time) + ".<br />" +
+            "Aap ki raaye staff screen par pohanch gayi hai — is se hamari khidmat aur behtar hogi. Dobara tashreef zaroor layein!",
+            "ok");
+          renderFeedback();
+          renderStats();
+        });
+
+        /* ---------- Staff: feedback + stats ---------- */
+        function renderFeedback(){
+          if (feedbacks.length === 0){
+            fbList.innerHTML = '<div class="empty"><b>Abhi koi feedback nahi mila</b>Customer rating dega to yahan nazar aayega.</div>';
+            return;
+          }
+          fbList.innerHTML = "";
+          feedbacks.forEach(function(f){
+            var item = document.createElement("div");
+            item.className = "fb-item";
+            var starsHtml = "";
+            for (var i = 1; i <= 5; i++) starsHtml += (i <= f.stars) ? "★" : '<span class="off">★</span>';
+            item.innerHTML =
+              '<div class="fb-top"><span class="fb-stars" aria-label="' + f.stars + ' sitaray">' + starsHtml + '</span>' +
+              '<span class="fb-meta">' + (f.table ? "Table " + f.table + " · " : "") + fmtTime(f.time) + ' · ' + elapsed(f.time) + '</span></div>' +
+              (f.comment
+                ? '<p class="fb-comment">“' + esc(f.comment) + '”</p>'
+                : '<p class="fb-comment none">Koi tabsara nahi likha gaya.</p>');
+            fbList.appendChild(item);
+          });
+        }
+
+        function renderStats(){
+          document.getElementById("statCalls").textContent = calls.length;
+          document.getElementById("statFb").textContent = feedbacks.length;
+          var avgEl = document.getElementById("statAvg");
+          var avgStarsEl = document.getElementById("statAvgStars");
+          if (feedbacks.length === 0){
+            avgEl.textContent = "—";
+            avgStarsEl.textContent = "";
+          } else {
+            var sum = 0;
+            feedbacks.forEach(function(f){ sum += f.stars; });
+            var avg = sum / feedbacks.length;
+            avgEl.textContent = avg.toFixed(1);
+            avgStarsEl.textContent = starStr(Math.round(avg));
+          }
+        }
+
+        function renderStaff(){
+          renderCalls();
+          renderHistory();
+          renderFeedback();
+          renderStats();
+        }
+
+        renderStaff();
+
+        /* ---------- Shuruaat: Supabase se live data, na mile to offline fallback ---------- */
+        if (sb) {
+          loadFromSupabase();
+          subscribeRealtime();
+        } else {
+          setOnline(false);
+        }
+      })();
+    </script>
+  </body>
+</html>
