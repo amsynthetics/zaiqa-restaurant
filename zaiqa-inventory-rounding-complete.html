@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="ur">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <link rel="icon" href="data:," />
+    <title>Zaiqa Inventory</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#f6f1e5; --surface:#fffdf6; --surface2:#fbf7ec; --ink:#22301f; --muted:#6b7263;
+        --green:#14532d; --green2:#1c6b3c; --amber:#b97e10; --amber-soft:#f3e3bb;
+        --line:#e3dcc8; --danger:#b3261e; --danger-bg:#fbeae8; --ok:#1c6b3c; --ok-bg:#e7f2e4;
+        --warn-bg:#fdf3d7; --shadow:0 1px 3px rgba(34,48,31,.10), 0 4px 14px rgba(34,48,31,.06);
+      }
+      html{ -webkit-text-size-adjust:100%; }
+      body{ margin:0; background:var(--bg); color:var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size:15px; line-height:1.45; }
+      h1,h2,h3{ margin:0; }
+      .serif{ font-family: Georgia, "Times New Roman", serif; }
+
+      /* ---------- Brand header ---------- */
+      .brand{ background:var(--green); color:#fdf8ea; padding:14px 16px 12px; border-bottom:4px solid var(--amber); }
+      .brand-inner{ max-width:1080px; margin:0 auto; }
+      .brand-row{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+      .brand-name{ font-family:Georgia,"Times New Roman",serif; font-size:30px; letter-spacing:2px; font-weight:700; color:#fff; }
+      .brand-name span{ color:#eec25e; }
+      .brand-sub{ font-size:13px; color:#d9e8d2; letter-spacing:.4px; }
+      .brand-meta{ margin-top:6px; font-size:12.5px; color:#cfe0c6; display:flex; flex-wrap:wrap; gap:4px 16px; }
+      .brand-meta b{ color:#f3e3bb; font-weight:600; }
+
+      /* ---------- Tabs ---------- */
+      .tabs{ position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line);
+        padding:8px 10px; }
+      .tabs-inner{ max-width:1080px; margin:0 auto; display:flex; flex-wrap:wrap; gap:6px; }
+      .tab-btn{ flex:1 1 30%; min-height:44px; border:1px solid var(--line); background:var(--surface);
+        color:var(--ink); border-radius:8px; font-size:14.5px; font-weight:600; cursor:pointer; padding:8px 4px; }
+      .tab-btn.active{ background:var(--green); color:#fff; border-color:var(--green); }
+      .tab-btn .badge{ display:inline-block; min-width:20px; padding:0 5px; margin-left:5px; border-radius:10px;
+        background:var(--danger); color:#fff; font-size:11.5px; line-height:20px; vertical-align:1px; }
+      @media (min-width:760px){ .tab-btn{ flex:1 1 0; } }
+
+      main{ max-width:1080px; margin:0 auto; padding:14px 12px 40px; }
+      section.tab{ display:none; }
+      section.tab.active{ display:block; }
+      .sec-title{ font-size:20px; font-weight:700; color:var(--green); margin:4px 0 2px; }
+      .sec-sub{ color:var(--muted); font-size:13.5px; margin-bottom:12px; }
+
+      /* ---------- Cards & stats ---------- */
+      .stats{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px; }
+      @media (min-width:760px){ .stats{ grid-template-columns:repeat(3,1fr); } }
+      .stat{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 14px; box-shadow:var(--shadow); }
+      .stat .lbl{ font-size:12.5px; color:var(--muted); font-weight:600; letter-spacing:.3px; }
+      .stat .val{ font-size:23px; font-weight:700; color:var(--green); margin-top:2px; }
+      .stat .val.amber{ color:var(--amber); } .stat .val.red{ color:var(--danger); }
+      .stat .note{ font-size:12px; color:var(--muted); margin-top:1px; }
+      .card{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+        padding:14px; margin-bottom:14px; }
+      .card h3{ font-size:16.5px; color:var(--green); margin-bottom:8px; }
+      .card h3 .right{ float:right; font-size:13px; color:var(--muted); font-weight:600; }
+
+      .alert-row{ display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border-radius:8px;
+        background:var(--danger-bg); border:1px solid #efc4c0; margin-bottom:6px; font-size:14px; }
+      .alert-row .nm{ font-weight:600; }
+      .alert-row .dt{ color:var(--danger); font-weight:600; white-space:nowrap; }
+      .ok-note{ background:var(--ok-bg); border:1px solid #bcd8b4; color:var(--ok); border-radius:8px; padding:9px 11px; font-size:14px; font-weight:600; }
+
+      table.kv{ width:100%; border-collapse:collapse; font-size:14.5px; }
+      table.kv td{ padding:7px 4px; border-bottom:1px solid var(--line); }
+      table.kv tr:last-child td{ border-bottom:none; }
+      table.kv td.v{ text-align:right; font-weight:700; white-space:nowrap; }
+      table.kv tr.total td{ border-top:2px solid var(--green); font-weight:700; color:var(--green); font-size:15.5px; }
+
+      /* ---------- Lists ---------- */
+      .row-item{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+        padding:9px 2px; border-bottom:1px solid var(--line); font-size:14.5px; }
+      .row-item:last-child{ border-bottom:none; }
+      .row-item .sub{ color:var(--muted); font-size:12.5px; }
+      .row-item .amt{ font-weight:700; white-space:nowrap; }
+      .pill{ display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:20px; vertical-align:1px; }
+      .pill.low{ background:var(--danger-bg); color:var(--danger); border:1px solid #efc4c0; }
+      .pill.out{ background:var(--danger); color:#fff; }
+      .pill.ok{ background:var(--ok-bg); color:var(--ok); border:1px solid #bcd8b4; }
+      .pill.type{ background:var(--amber-soft); color:#7a5205; border:1px solid #e3cf8f; }
+
+      /* ---------- Forms ---------- */
+      label.f{ display:block; font-size:13px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
+      label.f:first-child{ margin-top:0; }
+      select, input[type="number"], input[type="text"], input[type="date"]{
+        width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff;
+        font-size:15px; color:var(--ink); min-height:44px; }
+      select:focus, input:focus{ outline:2px solid var(--amber); outline-offset:0; border-color:var(--amber); }
+      .btn{ display:inline-block; border:none; cursor:pointer; border-radius:8px; font-weight:700; font-size:15px;
+        padding:11px 18px; min-height:46px; background:var(--green); color:#fff; width:100%; }
+      .btn:active{ background:var(--green2); }
+      .btn.amber{ background:var(--amber); color:#fff; }
+      .btn.ghost{ background:var(--surface); color:var(--green); border:1px solid var(--green); }
+      .btn.small{ width:auto; padding:7px 14px; min-height:38px; font-size:13.5px; }
+      .btn.danger-ghost{ background:var(--surface); color:var(--danger); border:1px solid #e0a49f; }
+      .form-grid{ display:grid; grid-template-columns:1fr; gap:0 12px; }
+      @media (min-width:640px){ .form-grid{ grid-template-columns:1fr 1fr; } .form-grid .full{ grid-column:1/-1; } }
+      .del-btn{ border:1px solid #e0a49f; background:#fff; color:var(--danger); border-radius:7px; cursor:pointer;
+        font-size:12.5px; font-weight:700; padding:5px 10px; min-height:32px; }
+      .msg{ display:none; border-radius:8px; padding:10px 12px; font-size:14px; font-weight:600; margin-top:10px; }
+      .msg.show{ display:block; }
+      .msg.good{ background:var(--ok-bg); color:var(--ok); border:1px solid #bcd8b4; }
+      .msg.bad{ background:var(--danger-bg); color:var(--danger); border:1px solid #efc4c0; }
+      .warn-box{ background:var(--warn-bg); border:1px solid #e8d48a; border-radius:8px; padding:10px 12px;
+        font-size:14px; margin-top:10px; }
+      .warn-box b{ color:#7a5205; }
+
+      /* ---------- Recipes ---------- */
+      .search{ margin-bottom:12px; }
+      .cat-title{ font-size:13px; font-weight:700; letter-spacing:1.2px; color:var(--amber); text-transform:uppercase; margin:16px 0 8px; }
+      details.recipe{ background:var(--surface); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; box-shadow:var(--shadow); }
+      details.recipe summary{ cursor:pointer; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; list-style:none; min-height:48px; }
+      details.recipe summary::-webkit-details-marker{ display:none; }
+      details.recipe summary .nm{ font-weight:600; font-size:15px; }
+      details.recipe summary .pr{ font-weight:700; color:var(--green); white-space:nowrap; }
+      .recipe-body{ border-top:1px solid var(--line); padding:10px 14px 14px; }
+      .ing-row{ display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px dashed var(--line); font-size:14.5px; }
+      .ing-row:last-of-type{ border-bottom:none; }
+      .ing-row .inm{ flex:1; }
+      .ing-row input{ width:96px; min-height:38px; padding:6px 8px; text-align:right; }
+      .ing-row .unit{ color:var(--muted); font-size:13px; width:52px; }
+      .ing-row .cost{ color:var(--muted); font-size:12.5px; white-space:nowrap; }
+      .recipe-foot{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+      .food-cost{ font-size:13.5px; color:var(--muted); } .food-cost b{ color:var(--ink); }
+
+      /* ---------- Orders ---------- */
+      .order-layout{ display:grid; grid-template-columns:1fr; gap:14px; align-items:start; }
+      @media (min-width:900px){ .order-layout{ grid-template-columns:1.6fr 1fr; } .cart-card{ position:sticky; top:118px; } }
+      .menu-item{ display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line);
+        border-radius:10px; padding:10px 12px; margin-bottom:8px; box-shadow:var(--shadow); }
+      .menu-item .mi-info{ flex:1; min-width:0; }
+      .menu-item .mi-nm{ font-weight:600; font-size:15px; }
+      .menu-item .mi-pr{ color:var(--green); font-weight:700; font-size:13.5px; }
+      .menu-item .mi-ds{ color:var(--muted); font-size:12.5px; }
+      .stepper{ display:flex; align-items:center; gap:6px; }
+      .stepper button{ width:40px; height:40px; min-height:40px; border-radius:8px; border:1px solid var(--green);
+        background:var(--surface); color:var(--green); font-size:19px; font-weight:700; cursor:pointer; line-height:1; }
+      .stepper button.plus{ background:var(--green); color:#fff; }
+      .stepper .q{ min-width:26px; text-align:center; font-weight:700; font-size:16px; }
+      .seg{ display:flex; gap:6px; }
+      .seg button{ flex:1; min-height:44px; border-radius:8px; border:1px solid var(--line); background:#fff;
+        font-size:14.5px; font-weight:600; cursor:pointer; color:var(--ink); }
+      .seg button.on{ background:var(--green); color:#fff; border-color:var(--green); }
+      .cart-line{ display:flex; justify-content:space-between; gap:8px; font-size:14.5px; padding:6px 0; border-bottom:1px dashed var(--line); }
+      .cart-line:last-of-type{ border-bottom:none; }
+      .empty-note{ color:var(--muted); font-size:14px; padding:6px 0; }
+
+      /* ---------- Stock list ---------- */
+      .stock-row{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:11px 13px;
+        margin-bottom:8px; box-shadow:var(--shadow); }
+      .stock-row.low{ border-color:#e0a49f; background:#fff8f6; }
+      .stock-row .top{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+      .stock-row .nm{ font-weight:700; font-size:15.5px; }
+      .stock-row .nums{ display:flex; gap:16px; flex-wrap:wrap; margin-top:5px; font-size:13.5px; color:var(--muted); }
+      .stock-row .nums b{ color:var(--ink); }
+      .bar{ height:7px; background:#eee5cd; border-radius:5px; margin-top:8px; overflow:hidden; }
+      .bar i{ display:block; height:100%; background:var(--green2); border-radius:5px; }
+      .bar i.low{ background:var(--danger); }
+
+      /* Pehle load par prices tabhi dikhte hain jab final list render ho jaye —
+         loading ke doran purani/adhuri qeematein flash nahi hotin. */
+      #loading{ max-width:1080px; margin:0 auto; padding:30px 12px; color:var(--muted);
+        font-size:15px; text-align:center; }
+      body.ready #loading{ display:none; }
+      body:not(.ready) main, body:not(.ready) .tabs{ visibility:hidden; }
+
+      .offline-note{ display:none; background:var(--warn-bg); border-bottom:1px solid #e8d48a; color:#7a5205;
+        font-size:13.5px; font-weight:600; text-align:center; padding:8px 12px; }
+      .foot-info{ color:var(--muted); font-size:13px; text-align:center; margin-top:22px; line-height:1.7; }
+      #toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(80px); background:var(--green);
+        color:#fff; font-weight:600; font-size:14.5px; padding:11px 20px; border-radius:24px; box-shadow:0 6px 20px rgba(0,0,0,.25);
+        transition:transform .25s ease; z-index:50; max-width:92vw; text-align:center; }
+      #toast.show{ transform:translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <header class="brand">
+      <div class="brand-inner">
+        <div class="brand-row">
+          <div class="brand-name">ZAIQA<span>.</span></div>
+          <div class="brand-sub">Restaurant Automation — Inventory &amp; Hisab Module</div>
+        </div>
+        <div class="brand-meta">
+          <span>Main Lari Adda Road, Near Pakistan Islamic School, Nakkatut, Tehsil Pindi Gheb</span>
+          <span>Phone: <b>0300-1000237</b></span>
+          <span>Delivery: <b>Rs 150</b> — Rs 2,000+ par <b>FREE</b> (45–60 min)</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="offline-note" id="offline-note">Offline mode — server se rabta nahi ho saka, is device ka local data dikhaya ja raha hai.</div>
+
+    <nav class="tabs">
+      <div class="tabs-inner" id="tabbar">
+        <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="tab-btn" data-tab="recipes">Tarkeeb</button>
+        <button class="tab-btn" data-tab="stockin">Stock In</button>
+        <button class="tab-btn" data-tab="orders">Orders</button>
+        <button class="tab-btn" data-tab="stock">Stock<span id="low-badge"></span></button>
+        <button class="tab-btn" data-tab="reports">Reports</button>
+      </div>
+    </nav>
+
+    <div id="loading">Menu, prices aur stock load ho rahe hain…</div>
+
+    <main>
+      <!-- ================= DASHBOARD ================= -->
+      <section class="tab active" id="tab-dashboard">
+        <h2 class="sec-title">Aaj ka Hisab</h2>
+        <p class="sec-sub" id="dash-date"></p>
+        <div class="stats" id="dash-stats"></div>
+
+        <div class="card">
+          <h3>Low Stock Alerts</h3>
+          <div id="dash-alerts"></div>
+        </div>
+
+        <div class="card">
+          <h3>Rozana Khulasa <span class="right">rupee value ke saath</span></h3>
+          <table class="kv" id="dash-summary"></table>
+        </div>
+
+        <div class="card">
+          <h3>Aaj ke Orders</h3>
+          <div id="dash-orders"></div>
+        </div>
+
+        <div class="card">
+          <h3>Restaurant Timings</h3>
+          <table class="kv">
+            <tr><td>Pir – Jumerat (Mon–Thu)</td><td class="v">12 PM – 12 AM</td></tr>
+            <tr><td>Jumma (Fri)</td><td class="v">2 PM – 12 AM</td></tr>
+            <tr><td>Hafta – Itwar (Sat–Sun)</td><td class="v">12 PM – 1 AM</td></tr>
+            <tr><td>Delivery charges</td><td class="v">Rs 150 · Rs 2,000+ par FREE</td></tr>
+            <tr><td>Delivery time</td><td class="v">45–60 minute</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= RECIPES ================= -->
+      <section class="tab" id="tab-recipes">
+        <h2 class="sec-title">Tarkeeb (Recipes)</h2>
+        <p class="sec-sub">Har dish mein per serving kitna samaan lagta hai. Quantity badal kar save karein — naya hisab foran orders aur stock par lag jayega.</p>
+        <input type="text" class="search" id="recipe-search" placeholder="Dish talash karein… (masalan: Karahi, Biryani)" />
+        <div id="recipe-list"></div>
+      </section>
+
+      <!-- ================= STOCK IN ================= -->
+      <section class="tab" id="tab-stockin">
+        <h2 class="sec-title">Stock In</h2>
+        <p class="sec-sub">Jo samaan khareed kar aaye, yahan darj karein — stock khud barh jayega.</p>
+        <div class="card">
+          <h3>Nayi Entry</h3>
+          <div class="form-grid">
+            <div>
+              <label class="f" for="si-ing">Ingredient</label>
+              <select id="si-ing"></select>
+            </div>
+            <div>
+              <label class="f" for="si-qty">Quantity (<span id="si-unit">kg</span>)</label>
+              <input type="number" id="si-qty" min="0" step="0.01" placeholder="Masalan: 10" inputmode="decimal" />
+            </div>
+            <div>
+              <label class="f" for="si-date">Tareekh</label>
+              <input type="date" id="si-date" />
+            </div>
+            <div>
+              <label class="f" for="si-cost">Kul Qeemat (Rs) — ikhtiyari</label>
+              <input type="number" id="si-cost" min="0" step="1" placeholder="Khali chhorain to andazan cost lagegi" inputmode="numeric" />
+            </div>
+          </div>
+          <div style="margin-top:14px"><button class="btn" id="si-add">Stock Darj Karein</button></div>
+          <div class="msg" id="si-msg"></div>
+        </div>
+        <div class="card">
+          <h3>Stock In Entries <span class="right" id="si-total"></span></h3>
+          <div id="si-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= ORDERS ================= -->
+      <section class="tab" id="tab-orders">
+        <h2 class="sec-title">Orders</h2>
+        <p class="sec-sub">Menu se items chunein, order lagayein — stock tarkeeb ke hisab se khud kam ho jayega.</p>
+        <div class="order-layout">
+          <div id="order-menu"></div>
+          <div class="card cart-card">
+            <h3>Naya Order</h3>
+            <div class="seg" id="ord-type">
+              <button class="on" data-type="dine">Dine-in (Table)</button>
+              <button data-type="delivery">Delivery</button>
+            </div>
+            <div id="ord-table-wrap">
+              <label class="f" for="ord-table">Table Number</label>
+              <input type="text" id="ord-table" placeholder="Masalan: 3" inputmode="numeric" />
+            </div>
+            <div id="cart-lines" style="margin-top:10px"></div>
+            <table class="kv" id="cart-bill" style="margin-top:6px"></table>
+            <div id="cart-warn"></div>
+            <div style="margin-top:12px"><button class="btn amber" id="ord-place">Order Lagayein</button></div>
+            <div class="msg" id="ord-msg"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>Aaj ke Orders <span class="right" id="ord-total"></span></h3>
+          <div id="ord-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= STOCK ================= -->
+      <section class="tab" id="tab-stock">
+        <h2 class="sec-title">Maujooda Stock</h2>
+        <p class="sec-sub">Har ingredient ka maujooda stock, minimum level aur andazan qeemat. Jo cheez minimum se neeche ho wo surkh nazar ayegi.</p>
+        <input type="text" class="search" id="stock-search" placeholder="Ingredient talash karein…" />
+        <div id="stock-list"></div>
+      </section>
+
+      <!-- ================= REPORTS ================= -->
+      <section class="tab" id="tab-reports">
+        <h2 class="sec-title">Reports</h2>
+        <p class="sec-sub">Rozana summary, zaya (wastage), stock-take ka farq aur low-stock list.</p>
+
+        <div class="card">
+          <h3>Rozana Summary — Aaj</h3>
+          <table class="kv" id="rep-summary"></table>
+        </div>
+
+        <div class="card">
+          <h3>Low Stock List</h3>
+          <div id="rep-low"></div>
+        </div>
+
+        <div class="card">
+          <h3>Zaya Darj Karein (Wastage)</h3>
+          <div class="form-grid">
+            <div>
+              <label class="f" for="w-ing">Ingredient</label>
+              <select id="w-ing"></select>
+            </div>
+            <div>
+              <label class="f" for="w-qty">Quantity (<span id="w-unit">kg</span>)</label>
+              <input type="number" id="w-qty" min="0" step="0.01" placeholder="Masalan: 1" inputmode="decimal" />
+            </div>
+            <div class="full">
+              <label class="f" for="w-reason">Wajah</label>
+              <input type="text" id="w-reason" placeholder="Masalan: kharab ho gaya" />
+            </div>
+          </div>
+          <div style="margin-top:14px"><button class="btn" id="w-add">Zaya Darj Karein</button></div>
+          <div class="msg" id="w-msg"></div>
+          <h3 style="margin-top:18px">Zaya ki Entries</h3>
+          <div id="w-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Stock Take (Asal Gintee)</h3>
+          <p class="sec-sub" style="margin-bottom:4px">Shelf par asal gintee darj karein — system expected stock se farq (variance) nikaal kar stock theek kar dega.</p>
+          <div class="form-grid">
+            <div>
+              <label class="f" for="t-ing">Ingredient</label>
+              <select id="t-ing"></select>
+            </div>
+            <div>
+              <label class="f" for="t-qty">Asal Gintee (<span id="t-unit">kg</span>)</label>
+              <input type="number" id="t-qty" min="0" step="0.01" placeholder="Jo asal mein mila" inputmode="decimal" />
+            </div>
+          </div>
+          <div style="margin-top:14px"><button class="btn" id="t-add">Gintee Darj Karein</button></div>
+          <div class="msg" id="t-msg"></div>
+          <h3 style="margin-top:18px">Farq (Variance) Report</h3>
+          <div id="t-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Demo Data</h3>
+          <p class="sec-sub" style="margin-bottom:10px">Apni ki hui entries saaf karke aaj ke demo data par wapas jana ho to ye button dabayein.</p>
+          <button class="btn danger-ghost" id="reset-btn">Data Reset Karein</button>
+          <div class="msg" id="reset-msg"></div>
+        </div>
+      </section>
+
+      <p class="foot-info">Zaiqa Restaurant · Main Lari Adda Road, Nakkatut, Tehsil Pindi Gheb · 0300-1000237<br />Ingredient costs andazan wholesale rates hain — sirf hisab kitab ke liye.</p>
+    </main>
+
+    <div id="toast" role="status"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script>
+    /* ================= DATA ================= */
+    // [name, unit, opening stock (aaj subah), minimum level, andazan cost per unit (Rs)]
+    var INGREDIENTS = [
+      ["Chicken","kg",25,5,620],["Mutton","kg",8,2,1600],["Beef","kg",6,2,900],
+      ["Dahi","kg",10,2,220],["Doodh","litre",15,3,200],["Cheeni","kg",10,2,170],
+      ["Patti","kg",2,0.5,1400],["Chawal","kg",30,5,320],["Aata","kg",20,5,150],
+      ["Piyaz","kg",15,3,120],["Tamatar","kg",12,2,150],["Adrak Lehsan","kg",4,1,600],
+      ["Hari Mirch","kg",2,0.5,300],["Cooking Oil","litre",20,4,550],["Desi Ghee","kg",3,0.5,2200],
+      ["Garam Masala","kg",3,0.5,1800],["Namak","kg",5,1,60],["Makhan","kg",3,0.5,1400],
+      ["Cheese","kg",4,1,1800],["Bun","pcs",40,10,40],["Bread Slice","slice",120,20,6],
+      ["Fries (Aloo)","kg",8,2,250],["Pizza Base (Medium)","pcs",3,4,120],["Pizza Sauce","kg",2,0.5,800],
+      ["Sauce (Ketchup/Mayo)","kg",3,1,400],["Gulab Jamun (ready)","pcs",60,12,30],["Falooda Pack","pack",20,5,90],
+      ["Podina","kg",1,0.25,400],["Lemon","kg",3,0.5,200],["Soda Water (300ml)","bottle",24,6,45],
+      ["Soft Drink Can","can",48,12,55],["Mineral Water 1.5L","bottle",24,6,70],["Pita Bread","pcs",30,8,35],
+      ["Shawarma Sauce","kg",2,0.5,500],["Malai (Cream)","kg",0.8,1,600],["Koyla","kg",15,3,120],
+      ["Daal","kg",8,2,300]
+    ];
+
+    var ING = {}; // name -> {unit, opening, min, cost}
+    INGREDIENTS.forEach(function(r){ ING[r[0]] = { unit:r[1], opening:r[2], min:r[3], cost:r[4] }; });
+    var ING_NAMES = INGREDIENTS.map(function(r){ return r[0]; });
+
+    // Menu: [category, [[item, price, description(optional)], ...]]
+    var MENU = [
+      ["BBQ & Grill", [
+        ["Chicken Tikka (Leg Piece)",380],["Chicken Malai Boti",720],["Beef Seekh Kabab (4 pcs)",550],
+        ["Chicken Seekh Kabab (4 pcs)",480],["Chicken Chargha (Full)",1450],["Zaiqa BBQ Platter",2450]
+      ]],
+      ["Karahi & Handi", [
+        ["Chicken Karahi (Half)",1150],["Chicken Karahi (Full)",2150],["Mutton Karahi (Half)",1950],
+        ["Chicken White Karahi (Half)",1050],["Chicken Handi (Boneless)",850],["Daal Fry",350]
+      ]],
+      ["Biryani & Rice", [
+        ["Chicken Biryani",320],["Sindhi Biryani",380],["Chicken Pulao",300],["Chicken Fried Rice",450]
+      ]],
+      ["Fast Food", [
+        ["Zinger Burger",450],["Beef Smash Burger",550],["Chicken Tikka Pizza (Medium)",999],
+        ["Loaded Fries",499],["Club Sandwich",550],["Chicken Shawarma",350]
+      ]],
+      ["Desserts & Drinks", [
+        ["Gulab Jamun (4 pcs)",250],["Kulfa Falooda",350],["Shahi Kheer",200],["Sweet Lassi",180],
+        ["Mint Margarita",250],["Doodh Patti Chai",150],["Kashmiri Chai",200],["Soft Drink (345 ml)",80],["Mineral Water 1.5 L",100]
+      ]],
+      ["Naan & Roti", [
+        ["Roghni Naan",90],["Garlic Naan",120],["Tandoori Roti",30],["Desi Ghee Paratha",150]
+      ]],
+      ["Family Deals", [
+        ["Deal 1",1399,"Chicken Karahi Half + 2 Roghni Naan + 2 Soft Drink Can · Raita + Salad free · Save Rs 91"],
+        ["Deal 2",3199,"Chicken Karahi Full + 2 Chicken Biryani + 6 Roghni Naan + Mineral Water 1.5 L + Gulab Jamun (4 pcs) · Save Rs 481"],
+        ["Deal 3 (BBQ Night)",2899,"1 × Zaiqa BBQ Platter + 4 × Garlic Naan + 4 × Mint Margarita · Mint Chutney + Raita shamil (free)"]
+      ]]
+    ];
+    var PRICE = {}, ITEM_CAT = {};
+    MENU.forEach(function(c){ c[1].forEach(function(it){ PRICE[it[0]] = it[1]; ITEM_CAT[it[0]] = c[0]; }); });
+
+    // Recipes per 1 serving: item -> [[ingredient, qty], ...]
+    var DEFAULT_RECIPES = {
+      "Chicken Tikka (Leg Piece)": [["Chicken",0.25],["Dahi",0.05],["Garam Masala",0.02],["Koyla",0.2]],
+      "Chicken Malai Boti": [["Chicken",0.25],["Malai (Cream)",0.06],["Dahi",0.04],["Garam Masala",0.02],["Koyla",0.15]],
+      "Beef Seekh Kabab (4 pcs)": [["Beef",0.25],["Piyaz",0.05],["Garam Masala",0.02],["Koyla",0.15]],
+      "Chicken Seekh Kabab (4 pcs)": [["Chicken",0.25],["Piyaz",0.05],["Garam Masala",0.02],["Koyla",0.15]],
+      "Chicken Chargha (Full)": [["Chicken",1.2],["Dahi",0.15],["Garam Masala",0.05],["Koyla",0.5]],
+      "Zaiqa BBQ Platter": [["Chicken",0.75],["Beef",0.25],["Dahi",0.15],["Garam Masala",0.05],["Aata",0.2],["Koyla",0.5]],
+      "Chicken Karahi (Half)": [["Chicken",0.5],["Tamatar",0.25],["Adrak Lehsan",0.05],["Cooking Oil",0.1],["Garam Masala",0.03],["Hari Mirch",0.02],["Namak",0.01]],
+      "Chicken Karahi (Full)": [["Chicken",1.0],["Tamatar",0.5],["Adrak Lehsan",0.1],["Cooking Oil",0.2],["Garam Masala",0.05],["Hari Mirch",0.04],["Namak",0.01]],
+      "Mutton Karahi (Half)": [["Mutton",0.5],["Tamatar",0.25],["Adrak Lehsan",0.05],["Cooking Oil",0.1],["Garam Masala",0.03],["Hari Mirch",0.02],["Namak",0.01]],
+      "Chicken White Karahi (Half)": [["Chicken",0.5],["Dahi",0.2],["Malai (Cream)",0.08],["Adrak Lehsan",0.05],["Cooking Oil",0.1],["Garam Masala",0.02],["Hari Mirch",0.02]],
+      "Chicken Handi (Boneless)": [["Chicken",0.5],["Dahi",0.15],["Tamatar",0.15],["Cooking Oil",0.1],["Garam Masala",0.03],["Namak",0.01]],
+      "Daal Fry": [["Daal",0.25],["Cooking Oil",0.05],["Piyaz",0.05],["Tamatar",0.05],["Garam Masala",0.01],["Namak",0.01]],
+      "Chicken Biryani": [["Chawal",0.25],["Chicken",0.15],["Dahi",0.05],["Piyaz",0.05],["Garam Masala",0.02],["Cooking Oil",0.03],["Namak",0.01]],
+      "Sindhi Biryani": [["Chawal",0.25],["Chicken",0.18],["Dahi",0.06],["Piyaz",0.06],["Garam Masala",0.03],["Cooking Oil",0.03],["Namak",0.01]],
+      "Chicken Pulao": [["Chawal",0.25],["Chicken",0.12],["Piyaz",0.04],["Garam Masala",0.02],["Cooking Oil",0.03],["Namak",0.01]],
+      "Chicken Fried Rice": [["Chawal",0.25],["Chicken",0.12],["Sauce (Ketchup/Mayo)",0.03],["Piyaz",0.04],["Cooking Oil",0.03]],
+      "Zinger Burger": [["Chicken",0.15],["Bun",1],["Cheese",0.02],["Sauce (Ketchup/Mayo)",0.03],["Cooking Oil",0.02]],
+      "Beef Smash Burger": [["Beef",0.18],["Bun",1],["Cheese",0.02],["Sauce (Ketchup/Mayo)",0.03]],
+      "Chicken Tikka Pizza (Medium)": [["Pizza Base (Medium)",1],["Chicken",0.15],["Cheese",0.08],["Pizza Sauce",0.06]],
+      "Loaded Fries": [["Fries (Aloo)",0.25],["Cheese",0.04],["Sauce (Ketchup/Mayo)",0.04],["Chicken",0.05]],
+      "Club Sandwich": [["Bread Slice",3],["Chicken",0.1],["Cheese",0.02],["Sauce (Ketchup/Mayo)",0.02]],
+      "Chicken Shawarma": [["Chicken",0.12],["Pita Bread",1],["Shawarma Sauce",0.04],["Piyaz",0.03]],
+      "Gulab Jamun (4 pcs)": [["Gulab Jamun (ready)",4]],
+      "Kulfa Falooda": [["Falooda Pack",1],["Doodh",0.15]],
+      "Shahi Kheer": [["Doodh",0.2],["Chawal",0.04],["Cheeni",0.03]],
+      "Sweet Lassi": [["Dahi",0.2],["Doodh",0.1],["Cheeni",0.02]],
+      "Mint Margarita": [["Soda Water (300ml)",1],["Podina",0.03],["Lemon",0.05],["Cheeni",0.02]],
+      "Kashmiri Chai": [["Doodh",0.15],["Patti",0.01],["Cheeni",0.02]],
+      "Doodh Patti Chai": [["Doodh",0.25],["Patti",0.01],["Cheeni",0.02]],
+      "Soft Drink (345 ml)": [["Soft Drink Can",1]],
+      "Mineral Water 1.5 L": [["Mineral Water 1.5L",1]],
+      "Roghni Naan": [["Aata",0.15],["Cooking Oil",0.01]],
+      "Garlic Naan": [["Aata",0.15],["Adrak Lehsan",0.02],["Makhan",0.02]],
+      "Tandoori Roti": [["Aata",0.1]],
+      "Desi Ghee Paratha": [["Aata",0.15],["Desi Ghee",0.03]]
+    };
+    // Deals ki tarkeeb unke components ka majmua hai
+    var DEAL_PARTS = {
+      "Deal 1": [["Chicken Karahi (Half)",1],["Roghni Naan",2],["Soft Drink (345 ml)",2]],
+      "Deal 2": [["Chicken Karahi (Full)",1],["Chicken Biryani",2],["Roghni Naan",6],["Mineral Water 1.5 L",1],["Gulab Jamun (4 pcs)",1]],
+      "Deal 3 (BBQ Night)": [["Zaiqa BBQ Platter",1],["Garlic Naan",4],["Mint Margarita",4]]
+    };
+    // Deal mein free shamil cheezein — in ka alag charge nahi, aur ye menu items nahi hain (koi tarkeeb/stock nahi)
+    var DEAL_FREE_EXTRAS = {
+      "Deal 3 (BBQ Night)": ["Mint Chutney","Raita"]
+    };
+    // Deal ki asal (list) qeemat aur bachat — hamesha maujooda menu prices se live hisab hota hai, hardcode nahi
+    function dealListPrice(name){
+      if (!DEAL_PARTS[name]) return null;
+      return DEAL_PARTS[name].reduce(function(sum, part){ return sum + (PRICE[part[0]] || 0) * part[1]; }, 0);
+    }
+    function dealSaving(name){
+      var list = dealListPrice(name);
+      if (list == null || PRICE[name] == null) return null;
+      return list - PRICE[name];
+    }
+    </script>
+    <script>
+    /* ================= STATE ================= */
+    var LS_KEY = "zaiqa-inventory-v1";
+    function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+    function nowTime(){ var d=new Date(); return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}); }
+    function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+    function seedState(){
+      var t = todayStr();
+      return {
+        recipes: clone(DEFAULT_RECIPES),
+        stockIn: [
+          { id:"si-seed-1", date:t, ing:"Chicken", qty:10, cost:6200 },
+          { id:"si-seed-2", date:t, ing:"Chawal", qty:10, cost:3200 }
+        ],
+        orders: [
+          { id:"ord-1", no:1, date:t, time:"1:15 PM", type:"dine", table:"3",
+            items:[["Chicken Karahi (Half)",1],["Roghni Naan",2],["Soft Drink (345 ml)",1]], subtotal:1410, fee:0, total:1410 },
+          { id:"ord-2", no:2, date:t, time:"2:40 PM", type:"dine", table:"5",
+            items:[["Chicken Biryani",2],["Chicken Tikka (Leg Piece)",1],["Tandoori Roti",2]], subtotal:1080, fee:0, total:1080 },
+          { id:"ord-3", no:3, date:t, time:"7:05 PM", type:"delivery", table:"",
+            items:[["Deal 1",1]], subtotal:1399, fee:150, total:1549 }
+        ],
+        waste: [ { id:"w-seed-1", date:t, ing:"Piyaz", qty:1, reason:"kharab ho gaya" } ],
+        takes: [],
+        nextOrderNo: 4,
+        nextId: 100
+      };
+    }
+    var state;
+    function loadState(){
+      try {
+        var raw = localStorage.getItem(LS_KEY);
+        if (raw) { var s = JSON.parse(raw); if (s && s.recipes && s.orders) {
+          // Menu mein nayi shamil shuda dishes ki tarkeeb purane saved data mein bhi daal dein
+          for (var k in DEFAULT_RECIPES) if (!s.recipes[k]) s.recipes[k] = clone(DEFAULT_RECIPES[k]);
+          // Purani saved tarkeeb mein raw float ho to 3 decimals tak round kar dein
+          Object.keys(s.recipes).forEach(function(d){
+            s.recipes[d] = (s.recipes[d] || []).map(function(p){ return [p[0], Math.round(Number(p[1]) * 1000) / 1000]; });
+          });
+          return s;
+        } }
+      } catch(e) {}
+      return seedState();
+    }
+    function saveState(){
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
+    }
+    state = loadState();
+    saveState();
+
+    /* ================= HISAB ENGINE ================= */
+    function recipeFor(item){
+      if (DEAL_PARTS[item]) {
+        var merged = {}, order = [];
+        DEAL_PARTS[item].forEach(function(part){
+          var r = state.recipes[part[0]] || [];
+          r.forEach(function(pair){
+            if (!(pair[0] in merged)) { merged[pair[0]] = 0; order.push(pair[0]); }
+            merged[pair[0]] += pair[1] * part[1];
+          });
+        });
+        return order.map(function(nm){ return [nm, Math.round(merged[nm]*1000)/1000]; });
+      }
+      return state.recipes[item] || [];
+    }
+    function consumptionMap(orders){
+      var m = {};
+      orders.forEach(function(o){
+        o.items.forEach(function(it){
+          recipeFor(it[0]).forEach(function(pair){
+            m[pair[0]] = (m[pair[0]]||0) + pair[1]*it[1];
+          });
+        });
+      });
+      return m;
+    }
+    function stockNow(){
+      var s = {}, i, nm;
+      for (nm in ING) s[nm] = ING[nm].opening;
+      state.stockIn.forEach(function(e){ s[e.ing] += e.qty; });
+      var cons = consumptionMap(state.orders);
+      for (nm in cons) s[nm] -= cons[nm];
+      state.waste.forEach(function(e){ s[e.ing] -= e.qty; });
+      state.takes.forEach(function(e){ s[e.ing] += e.diff; });
+      for (nm in s) s[nm] = Math.round(s[nm]*1000)/1000;
+      return s;
+    }
+    function lowStockList(stock){
+      return ING_NAMES.filter(function(nm){ return stock[nm] < ING[nm].min; })
+        .map(function(nm){ return { name:nm, qty:stock[nm], min:ING[nm].min, unit:ING[nm].unit }; })
+        .sort(function(a,b){ return (a.qty/a.min) - (b.qty/b.min); });
+    }
+    function foodCost(item){
+      // Har line ki cost pehle round ki jati hai (jaise screen par dikhti hai),
+      // phir unhi rounded raqmon ka majmua total banta hai — taake haath ka hisab hamesha match kare.
+      return recipeFor(item).reduce(function(sum,p){ return sum + Math.round(p[1]*(ING[p[0]] ? ING[p[0]].cost : 0)); }, 0);
+    }
+
+    /* ================= HELPERS ================= */
+    function $(id){ return document.getElementById(id); }
+    function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+    // Display rounding — sirf dikhane ke liye hai; booked hisab (foodCost/bookedIn/dailyFigures) is se nahi badalta.
+    // Raqam zyada se zyada 2 decimal, quantity zyada se zyada 3 decimal — raw float kabhi screen par nahi aata.
+    function fmtRs(n){ var r = Math.round(n*100)/100; return "Rs " + r.toLocaleString("en-US",{minimumFractionDigits:0, maximumFractionDigits:2}); }
+    function fmtQty(n){ var r = Math.round(n*1000)/1000; return (Object.is(r,-0) ? 0 : r).toLocaleString("en-US",{maximumFractionDigits:3}); }
+    function fmtDate(ds){
+      if (!ds) return "";
+      var p = ds.split("-"); if (p.length!==3) return ds;
+      var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      return parseInt(p[2],10) + " " + months[parseInt(p[1],10)-1] + " " + p[0];
+    }
+    var toastTimer = null;
+    function toast(msg){
+      var t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+    }
+    function showMsg(id, text, good){
+      var el = $(id); el.textContent = text; el.className = "msg show " + (good ? "good" : "bad");
+      setTimeout(function(){ el.classList.remove("show"); }, 5000);
+    }
+    function newId(prefix){ state.nextId += 1; return prefix + "-" + state.nextId; }
+
+    /* ================= DAILY FIGURES ================= */
+    // Stock-in ki kitab (book) value: jo qeemat darj ki gayi hai wahi; qeemat na di ho to
+    // standard rate par — lekin hamesha wohi raqam jo entry ki row mein dikhti hai (rounded).
+    function bookedIn(e){ return e.cost!=null ? e.cost : Math.round(e.qty*ING[e.ing].cost); }
+    // Wohi entry standard rate par kitne ki banti — farq alag line mein dikhaya jata hai.
+    function stdIn(e){ return Math.round(e.qty*ING[e.ing].cost); }
+    // Orders ka istemal hamesha recipe ki DISPLAYED (rounded) cost se book hota hai —
+    // per serving foodCost (jo Tarkeeb screen par dikhta hai) × quantity. Isi liye
+    // haath ka hisab aur Dashboard ka hisab hamesha aik jitna rehta hai.
+    function bookedUsed(orders){
+      return orders.reduce(function(s,o){
+        return s + o.items.reduce(function(s2,it){ return s2 + foodCost(it[0])*it[1]; }, 0);
+      }, 0);
+    }
+    function bookedWaste(list){ return list.reduce(function(s,e){ return s + Math.round(e.qty*ING[e.ing].cost); }, 0); }
+    function bookedVar(list){ return list.reduce(function(s,e){ return s + Math.round(e.diff*ING[e.ing].cost); }, 0); }
+    function dailyFigures(){
+      var t = todayStr();
+      var inToday = state.stockIn.filter(function(e){ return e.date===t; });
+      var inValue = inToday.reduce(function(s,e){ return s + bookedIn(e); }, 0);
+      // Aaj ki khareed standard rate se kitni sasti/mehngi pari (+ = bachat, stock standard rate par zyada ka hai)
+      var rateDiff = inToday.reduce(function(s,e){ return s + (stdIn(e) - bookedIn(e)); }, 0);
+      var ordersToday = state.orders.filter(function(o){ return o.date===t; });
+      var sales = ordersToday.reduce(function(s,o){ return s + o.total; }, 0);
+      var foodSales = ordersToday.reduce(function(s,o){ return s + o.subtotal; }, 0);
+      var usedValue = bookedUsed(ordersToday);
+      var wasteToday = state.waste.filter(function(e){ return e.date===t; });
+      var wasteValue = bookedWaste(wasteToday);
+      var takesToday = state.takes.filter(function(e){ return e.date===t; });
+      var varValue = bookedVar(takesToday);
+      var stock = stockNow();
+      var openingValue = 0;
+      for (var n2 in ING) openingValue += ING[n2].opening*ING[n2].cost;
+      openingValue = Math.round(openingValue);
+      // Maujooda stock ki qeemat kitab se nikalti hai — opening + tamam stock-in (standard rate par)
+      // − tamam orders ka booked istemal − zaya + stock-take farq. Isi liye Rozana Khulasa ki
+      // har row jama karne se bilkul yehi raqam banti hai: koi chhupa hua farq nahi rehta.
+      var closingValue = Math.round(
+        openingValue +
+        state.stockIn.reduce(function(s,e){ return s + stdIn(e); }, 0) -
+        bookedUsed(state.orders) -
+        bookedWaste(state.waste) +
+        bookedVar(state.takes)
+      );
+      return { inToday:inToday, inValue:inValue, rateDiff:rateDiff, ordersToday:ordersToday, sales:sales, foodSales:foodSales,
+        usedValue:usedValue, wasteToday:wasteToday, wasteValue:wasteValue, takesToday:takesToday,
+        varValue:varValue, stock:stock, closingValue:closingValue, openingValue:openingValue };
+    }
+    function summaryRows(f){
+      var rows = [
+        ["Subah ka opening stock (qeemat)", fmtRs(f.openingValue), false],
+        ["Aaj stock aaya (Stock In)", fmtRs(f.inValue), false]
+      ];
+      // Khareed standard rate se sasti/mehngi pari ho to farq apni line mein —
+      // taake upar wali rows jama karne se "Maujooda stock ki kul qeemat" bilkul mil jaye.
+      if (f.rateDiff) rows.push(["Stock-in rate farq (standard rate se)", (f.rateDiff<0 ? "− " : "+ ") + fmtRs(Math.abs(f.rateDiff)), false]);
+      rows.push(
+        ["Aaj orders mein laga (istemal)", "− " + fmtRs(f.usedValue), false],
+        ["Aaj zaya hua (wastage)", "− " + fmtRs(f.wasteValue), false],
+        ["Stock-take farq (variance)", (f.varValue<0 ? "− " : "+ ") + fmtRs(Math.abs(f.varValue)), false],
+        ["Maujooda stock ki kul qeemat", fmtRs(f.closingValue), true],
+        ["Aaj ki kul sale (bills)", fmtRs(f.sales), true],
+        ["— Khane ki sale", fmtRs(f.foodSales), false],
+        ["— Delivery charges", fmtRs(f.sales - f.foodSales), false]
+      );
+      return rows.map(function(r){
+        var cls = r[2] ? ' class="total"' : "";
+        return "<tr"+cls+"><td>"+esc(r[0])+"</td><td class='v'>"+esc(r[1])+"</td></tr>";
+      }).join("");
+    }
+
+    /* ================= RENDER: DASHBOARD ================= */
+    function renderDashboard(){
+      var f = dailyFigures();
+      var lows = lowStockList(f.stock);
+      var d = new Date();
+      $("dash-date").textContent = d.toLocaleDateString("en-GB",{weekday:"long", day:"numeric", month:"long", year:"numeric"}) + " — aaj ka mukammal hisab neeche hai.";
+      $("dash-stats").innerHTML =
+        stat("Aaj ki Sale", fmtRs(f.sales), f.ordersToday.length + " orders aaj") +
+        stat("Stock In (Aaj)", fmtRs(f.inValue), f.inToday.length + " entries darj huin") +
+        stat("Orders mein Laga", fmtRs(f.usedValue), "tarkeeb ke hisab se istemal") +
+        stat("Zaya + Farq", fmtRs(f.wasteValue + Math.abs(f.varValue)), "waste " + fmtRs(f.wasteValue) + " · farq " + fmtRs(f.varValue)) +
+        stat("Maujooda Stock Value", fmtRs(f.closingValue), "kul " + ING_NAMES.length + " ingredients") +
+        '<div class="stat"><div class="lbl">Low Stock Items</div><div class="val '+(lows.length?"red":"")+'">'+lows.length+'</div><div class="note">'+(lows.length ? "foran mangwana parega" : "sab stock theek hai")+'</div></div>';
+      function stat(lbl, val, note){
+        return '<div class="stat"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div><div class="note">'+note+'</div></div>';
+      }
+      $("dash-alerts").innerHTML = lows.length ? lows.map(function(l){
+        return '<div class="alert-row"><span class="nm">'+esc(l.name)+'</span><span class="dt">Bacha: '+fmtQty(l.qty)+' '+esc(l.unit)+' · Min: '+fmtQty(l.min)+' '+esc(l.unit)+'</span></div>';
+      }).join("") : '<div class="ok-note">Koi low stock nahi — tamam ingredients minimum level se oopar hain.</div>';
+      $("dash-summary").innerHTML = summaryRows(f);
+      $("dash-orders").innerHTML = f.ordersToday.length ? f.ordersToday.slice().reverse().map(orderRow).join("")
+        : '<p class="empty-note">Aaj abhi tak koi order nahi laga.</p>';
+      $("low-badge").innerHTML = lows.length ? '<span class="badge">'+lows.length+'</span>' : "";
+    }
+    function orderRow(o){
+      var items = o.items.map(function(it){ return it[1] + " × " + it[0]; }).join(", ");
+      var where = o.type==="delivery" ? '<span class="pill type">Delivery</span>' : '<span class="pill type">Table ' + esc(o.table || "—") + '</span>';
+      var feeTxt = o.type==="delivery" ? ' <span class="sub">(khana ' + fmtRs(o.subtotal) + (o.fee ? " + delivery " + fmtRs(o.fee) : " + delivery FREE") + ')</span>' : "";
+      return '<div class="row-item"><div><b>Order #' + o.no + '</b> ' + where + feeTxt +
+        '<div class="sub">' + esc(items) + '</div><div class="sub">' + esc(o.time || "") + ' · ' + fmtDate(o.date) + '</div></div>' +
+        '<div class="amt">' + fmtRs(o.total) + '</div></div>';
+    }
+
+    /* ================= RENDER: RECIPES ================= */
+    function renderRecipes(){
+      var q = ($("recipe-search").value || "").toLowerCase();
+      var html = "";
+      MENU.forEach(function(cat){
+        var items = cat[1].filter(function(it){ return !q || it[0].toLowerCase().indexOf(q) >= 0; });
+        if (!items.length) return;
+        html += '<div class="cat-title">' + esc(cat[0]) + '</div>';
+        items.forEach(function(it){
+          var name = it[0], isDeal = !!DEAL_PARTS[name];
+          var rec = recipeFor(name);
+          var rows = rec.map(function(p){
+            var unit = ING[p[0]] ? ING[p[0]].unit : "";
+            var lineCost = p[1] * (ING[p[0]] ? ING[p[0]].cost : 0);
+            if (isDeal) return '<div class="ing-row"><span class="inm">' + esc(p[0]) + '</span><span style="font-weight:700">' + fmtQty(p[1]) + '</span><span class="unit">' + esc(unit) + '</span><span class="cost">' + fmtRs(lineCost) + '</span></div>';
+            return '<div class="ing-row"><span class="inm">' + esc(p[0]) + '</span>' +
+              '<input type="number" min="0" step="0.01" value="' + (Math.round(p[1]*1000)/1000) + '" data-rec-ing="' + esc(p[0]) + '" inputmode="decimal" aria-label="' + esc(name + " — " + p[0]) + '" />' +
+              '<span class="unit">' + esc(unit) + '</span><span class="cost">' + fmtRs(lineCost) + '</span></div>';
+          }).join("");
+          var compNote = "";
+          if (isDeal) {
+            compNote = '<p class="sub" style="color:var(--muted);font-size:13px;margin:0 0 6px">Ye deal in items se banti hai: ' +
+              DEAL_PARTS[name].map(function(pp){ return pp[1] + " × " + pp[0]; }).join(", ") +
+              (DEAL_FREE_EXTRAS[name] ? ' · ' + DEAL_FREE_EXTRAS[name].join(" + ") + ' shamil (free, alag charge nahi)' : '') +
+              '. Tarkeeb components ki recipes se khud banti hai.</p>';
+            if (name === "Deal 3 (BBQ Night)") {
+              var rList = dealListPrice(name), rSave = dealSaving(name);
+              if (rList != null && rSave != null) {
+                compNote += '<p class="sub" style="color:var(--muted);font-size:13px;margin:0 0 6px">Asal total (menu prices se): <b>' + fmtRs(rList) + '</b> · Deal price: <b>' + fmtRs(it[1]) + '</b> · Bachat: <b>' + fmtRs(rSave) + '</b> — bachat menu prices se live hisab hoti hai.</p>';
+              }
+            }
+          }
+          html += '<details class="recipe"><summary><span class="nm">' + esc(name) + '</span><span class="pr">' + fmtRs(it[1]) + '</span></summary>' +
+            '<div class="recipe-body">' + compNote + rows +
+            '<div class="recipe-foot"><span class="food-cost">Andazan khana cost (per serving): <b>' + fmtRs(foodCost(name)) + '</b></span>' +
+            (isDeal ? "" : '<button class="btn small" data-save-recipe="' + esc(name) + '">Tarkeeb Save Karein</button>') +
+            '</div></div></details>';
+        });
+      });
+      $("recipe-list").innerHTML = html || '<p class="empty-note">Koi dish nahi mili.</p>';
+    }
+
+    /* ================= RENDER: STOCK IN ================= */
+    function fillIngSelect(sel, withUnit){
+      var cur = sel.value;
+      sel.innerHTML = ING_NAMES.map(function(nm){ return '<option value="' + esc(nm) + '">' + esc(nm) + (withUnit ? " (" + ING[nm].unit + ")" : "") + '</option>'; }).join("");
+      if (cur && ING[cur]) sel.value = cur;
+    }
+    function renderStockIn(){
+      fillIngSelect($("si-ing"), false);
+      $("si-unit").textContent = ING[$("si-ing").value].unit;
+      if (!$("si-date").value) $("si-date").value = todayStr();
+      var list = state.stockIn.slice().reverse();
+      var totalVal = state.stockIn.reduce(function(s,e){ return s + bookedIn(e); }, 0);
+      $("si-total").textContent = "Kul: " + fmtRs(totalVal);
+      $("si-list").innerHTML = list.length ? list.map(function(e){
+        var val = e.cost!=null ? e.cost : e.qty*ING[e.ing].cost;
+        return '<div class="row-item"><div><b>' + esc(e.ing) + '</b> — ' + fmtQty(e.qty) + ' ' + esc(ING[e.ing].unit) +
+          '<div class="sub">' + fmtDate(e.date) + ' · darj shuda entry</div></div>' +
+          '<div style="text-align:right"><div class="amt">' + fmtRs(val) + '</div><button class="del-btn" data-del-si="' + e.id + '">Delete</button></div></div>';
+      }).join("") : '<p class="empty-note">Abhi koi stock-in entry nahi hai.</p>';
+    }
+
+    /* ================= RENDER: ORDERS ================= */
+    var cart = {}; // item -> qty
+    var orderType = "dine";
+    function cartRequirements(){
+      var req = {};
+      for (var item in cart) {
+        if (!cart[item]) continue;
+        recipeFor(item).forEach(function(p){ req[p[0]] = (req[p[0]]||0) + p[1]*cart[item]; });
+      }
+      return req;
+    }
+    function renderOrderMenu(){
+      var html = "";
+      MENU.forEach(function(cat){
+        html += '<div class="cat-title">' + esc(cat[0]) + '</div>';
+        cat[1].forEach(function(it){
+          var q = cart[it[0]] || 0;
+          var desc = it[2] || "";
+          if (it[0] === "Deal 3 (BBQ Night)") {
+            var d3List = dealListPrice(it[0]), d3Save = dealSaving(it[0]);
+            if (d3List != null && d3Save != null) desc = (desc ? desc + " · " : "") + "Asal total " + fmtRs(d3List) + " · Save " + fmtRs(d3Save);
+          }
+          html += '<div class="menu-item"><div class="mi-info"><div class="mi-nm">' + esc(it[0]) + '</div>' +
+            '<div class="mi-pr">' + fmtRs(it[1]) + '</div>' + (desc ? '<div class="mi-ds">' + esc(desc) + '</div>' : "") + '</div>' +
+            '<div class="stepper"><button data-step="-1" data-item="' + esc(it[0]) + '" aria-label="Kam karein">−</button>' +
+            '<span class="q">' + q + '</span>' +
+            '<button class="plus" data-step="1" data-item="' + esc(it[0]) + '" aria-label="Barhayein">+</button></div></div>';
+        });
+      });
+      $("order-menu").innerHTML = html;
+    }
+    function renderCart(){
+      var stock = stockNow();
+      var lines = [], subtotal = 0, any = false;
+      for (var item in cart) {
+        if (!cart[item]) continue;
+        any = true; subtotal += PRICE[item]*cart[item];
+        lines.push('<div class="cart-line"><span>' + cart[item] + ' × ' + esc(item) + '</span><b>' + fmtRs(PRICE[item]*cart[item]) + '</b></div>');
+      }
+      $("cart-lines").innerHTML = any ? lines.join("") : '<p class="empty-note">Abhi koi item nahi chuna. Menu se + dabakar items shamil karein.</p>';
+      var fee = 0;
+      if (any && orderType==="delivery") fee = subtotal >= 2000 ? 0 : 150;
+      $("cart-bill").innerHTML =
+        '<tr><td>Subtotal</td><td class="v">' + fmtRs(subtotal) + '</td></tr>' +
+        (orderType==="delivery" ? '<tr><td>Delivery charges</td><td class="v">' + (fee===0 && any ? "FREE" : fmtRs(fee)) + '</td></tr>' : "") +
+        '<tr class="total"><td>Kul Bill</td><td class="v">' + fmtRs(subtotal + fee) + '</td></tr>';
+      // shortages
+      var req = cartRequirements(), short = [];
+      for (var nm in req) if (req[nm] > stock[nm] + 1e-9) short.push({ name:nm, need:req[nm], have:stock[nm] });
+      $("cart-warn").innerHTML = short.length ?
+        '<div class="warn-box"><b>Stock kam hai:</b><br />' + short.map(function(s){
+          return esc(s.name) + ': chahiye ' + fmtQty(s.need) + ' ' + ING[s.name].unit + ', maujood sirf ' + fmtQty(Math.max(s.have,0)) + ' ' + ING[s.name].unit;
+        }).join("<br />") + '<br />Order phir bhi lag sakta hai — pehle stock mangwa lein.</div>' : "";
+      $("ord-table-wrap").style.display = orderType==="dine" ? "block" : "none";
+    }
+    function renderOrderList(){
+      var f = dailyFigures();
+      $("ord-total").textContent = "Aaj ki sale: " + fmtRs(f.sales);
+      $("ord-list").innerHTML = f.ordersToday.length ? f.ordersToday.slice().reverse().map(orderRow).join("")
+        : '<p class="empty-note">Aaj abhi tak koi order nahi laga.</p>';
+    }
+    function renderOrders(){ renderOrderMenu(); renderCart(); renderOrderList(); }
+
+    /* ================= RENDER: STOCK ================= */
+    function renderStock(){
+      var stock = stockNow();
+      var q = ($("stock-search").value || "").toLowerCase();
+      var html = "";
+      ING_NAMES.forEach(function(nm){
+        if (q && nm.toLowerCase().indexOf(q) < 0) return;
+        var info = ING[nm], qty = stock[nm];
+        var isLow = qty < info.min, isOut = qty <= 0;
+        var pct = Math.max(0, Math.min(100, info.min > 0 ? (qty/(info.min*3))*100 : 100));
+        var badge = isOut ? '<span class="pill out">Khatam</span>' : (isLow ? '<span class="pill low">Low Stock</span>' : '<span class="pill ok">Theek hai</span>');
+        html += '<div class="stock-row' + (isLow ? " low" : "") + '"><div class="top"><span class="nm">' + esc(nm) + '</span>' + badge + '</div>' +
+          '<div class="nums"><span>Stock: <b>' + fmtQty(qty) + ' ' + esc(info.unit) + '</b></span>' +
+          '<span>Minimum: <b>' + fmtQty(info.min) + ' ' + esc(info.unit) + '</b></span>' +
+          '<span>Qeemat: <b>' + fmtRs(Math.max(qty,0)*info.cost) + '</b></span>' +
+          '<span>Rate: ' + fmtRs(info.cost) + '/' + esc(info.unit) + '</span></div>' +
+          '<div class="bar"><i class="' + (isLow ? "low" : "") + '" style="width:' + pct + '%"></i></div></div>';
+      });
+      $("stock-list").innerHTML = html || '<p class="empty-note">Koi ingredient nahi mila.</p>';
+    }
+
+    /* ================= RENDER: REPORTS ================= */
+    function renderReports(){
+      var f = dailyFigures();
+      $("rep-summary").innerHTML = summaryRows(f);
+      var lows = lowStockList(f.stock);
+      $("rep-low").innerHTML = lows.length ? lows.map(function(l){
+        return '<div class="alert-row"><span class="nm">' + esc(l.name) + '</span><span class="dt">Bacha: ' + fmtQty(l.qty) + ' ' + esc(l.unit) + ' · Min: ' + fmtQty(l.min) + ' ' + esc(l.unit) + ' · Kami: ' + fmtQty(l.min - l.qty) + ' ' + esc(l.unit) + '</span></div>';
+      }).join("") : '<div class="ok-note">Low stock list khali hai — sab theek hai.</div>';
+      fillIngSelect($("w-ing"), false); fillIngSelect($("t-ing"), false);
+      $("w-unit").textContent = ING[$("w-ing").value].unit;
+      $("t-unit").textContent = ING[$("t-ing").value].unit;
+      var wl = state.waste.slice().reverse();
+      $("w-list").innerHTML = wl.length ? wl.map(function(e){
+        return '<div class="row-item"><div><b>' + esc(e.ing) + '</b> — ' + fmtQty(e.qty) + ' ' + esc(ING[e.ing].unit) +
+          '<div class="sub">' + fmtDate(e.date) + ' · Wajah: ' + esc(e.reason || "—") + '</div></div>' +
+          '<div style="text-align:right"><div class="amt">− ' + fmtRs(e.qty*ING[e.ing].cost) + '</div><button class="del-btn" data-del-w="' + e.id + '">Delete</button></div></div>';
+      }).join("") : '<p class="empty-note">Koi waste entry nahi hai.</p>';
+      var tl = state.takes.slice().reverse();
+      $("t-list").innerHTML = tl.length ? tl.map(function(e){
+        var diffTxt = (e.diff > 0 ? "+" : e.diff < 0 ? "−" : "") + fmtQty(Math.abs(e.diff)) + ' ' + esc(ING[e.ing].unit);
+        var val = e.diff * ING[e.ing].cost;
+        return '<div class="row-item"><div><b>' + esc(e.ing) + '</b>' +
+          '<div class="sub">' + fmtDate(e.date) + ' · Expected: ' + fmtQty(e.expected) + ' ' + esc(ING[e.ing].unit) + ' · Asal gintee: ' + fmtQty(e.actual) + ' ' + esc(ING[e.ing].unit) + '</div></div>' +
+          '<div class="amt" style="color:' + (e.diff<0 ? "var(--danger)" : e.diff>0 ? "var(--ok)" : "inherit") + '">' + diffTxt + '<div class="sub" style="text-align:right">' + (val<0 ? "− " : "+ ") + fmtRs(Math.abs(val)) + '</div></div></div>';
+      }).join("") : '<p class="empty-note">Abhi koi stock-take nahi hua. Pehli gintee darj karein to farq yahan ayega.</p>';
+    }
+
+    function renderAll(){
+      renderDashboard(); renderRecipes(); renderStockIn(); renderOrders(); renderStock(); renderReports();
+    }
+
+    /* ================= EVENTS ================= */
+    $("tabbar").addEventListener("click", function(ev){
+      var btn = ev.target.closest("[data-tab]"); if (!btn) return;
+      document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.toggle("active", b===btn); });
+      document.querySelectorAll("section.tab").forEach(function(s){ s.classList.toggle("active", s.id === "tab-" + btn.dataset.tab); });
+      window.scrollTo({ top: 0 });
+    });
+
+    $("recipe-search").addEventListener("input", renderRecipes);
+    $("stock-search").addEventListener("input", renderStock);
+
+    // Recipe save (event delegation)
+    $("recipe-list").addEventListener("click", function(ev){
+      var btn = ev.target.closest("[data-save-recipe]"); if (!btn) return;
+      var item = btn.getAttribute("data-save-recipe");
+      var body = btn.closest(".recipe-body");
+      var rows = [];
+      body.querySelectorAll("input[data-rec-ing]").forEach(function(inp){
+        var v = parseFloat(inp.value);
+        rows.push([inp.getAttribute("data-rec-ing"), round3(isNaN(v) || v < 0 ? 0 : v)]);
+      });
+      state.recipes[item] = rows;
+      saveState(); renderAll();
+      syncRecipeSave(item);
+      toast(item + " ki tarkeeb save ho gayi");
+    });
+
+    // Stock In
+    $("si-ing").addEventListener("change", function(){ $("si-unit").textContent = ING[this.value].unit; });
+    $("si-add").addEventListener("click", function(){
+      var ing = $("si-ing").value;
+      var qty = parseFloat($("si-qty").value);
+      var date = $("si-date").value || todayStr();
+      var costRaw = $("si-cost").value;
+      if (isNaN(qty) || qty <= 0) { showMsg("si-msg", "Sahi quantity likhein — 0 se zyada honi chahiye.", false); return; }
+      var entry = { id: newId("si"), date: date, ing: ing, qty: qty, cost: costRaw === "" ? null : Math.max(0, parseFloat(costRaw) || 0) };
+      state.stockIn.push(entry); saveState(); renderAll();
+      syncStockInAdd(entry);
+      $("si-qty").value = ""; $("si-cost").value = "";
+      showMsg("si-msg", ing + " — " + fmtQty(qty) + " " + ING[ing].unit + " stock mein shamil ho gaya.", true);
+      toast("Stock darj ho gaya: " + ing);
+    });
+    $("si-list").addEventListener("click", function(ev){
+      var btn = ev.target.closest("[data-del-si]"); if (!btn) return;
+      var delId = btn.getAttribute("data-del-si"), delEntry = null;
+      state.stockIn.forEach(function(e){ if (e.id === delId) delEntry = e; });
+      state.stockIn = state.stockIn.filter(function(e){ return e.id !== delId; });
+      saveState(); renderAll(); toast("Entry delete ho gayi");
+      if (delEntry) syncMovementDelete(delEntry);
+    });
+
+    // Orders: stepper + type + place
+    $("order-menu").addEventListener("click", function(ev){
+      var btn = ev.target.closest("[data-step]"); if (!btn) return;
+      var item = btn.getAttribute("data-item");
+      var d = parseInt(btn.getAttribute("data-step"), 10);
+      cart[item] = Math.max(0, (cart[item] || 0) + d);
+      if (!cart[item]) delete cart[item];
+      renderOrderMenu(); renderCart();
+    });
+    $("ord-type").addEventListener("click", function(ev){
+      var btn = ev.target.closest("[data-type]"); if (!btn) return;
+      orderType = btn.getAttribute("data-type");
+      this.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b===btn); });
+      renderCart();
+    });
+    $("ord-place").addEventListener("click", function(){
+      var items = [];
+      for (var item in cart) if (cart[item] > 0) items.push([item, cart[item]]);
+      if (!items.length) { showMsg("ord-msg", "Pehle menu se kam az kam ek item chunein.", false); return; }
+      if (orderType === "dine" && !$("ord-table").value.trim()) { showMsg("ord-msg", "Dine-in order ke liye table number likhein.", false); return; }
+      var subtotal = items.reduce(function(s,it){ return s + PRICE[it[0]]*it[1]; }, 0);
+      var fee = orderType === "delivery" ? (subtotal >= 2000 ? 0 : 150) : 0;
+      var stock = stockNow();
+      var req = cartRequirements(), shortNames = [];
+      for (var nm in req) if (req[nm] > stock[nm] + 1e-9) shortNames.push(nm);
+      var order = { id: newId("ord"), no: state.nextOrderNo++, date: todayStr(), time: nowTime(),
+        type: orderType, table: orderType === "dine" ? $("ord-table").value.trim() : "",
+        items: items, subtotal: subtotal, fee: fee, total: subtotal + fee };
+      state.orders.push(order); saveState();
+      syncOrderPlace(order);
+      cart = {}; $("ord-table").value = "";
+      renderAll();
+      var msg = "Order #" + order.no + " lag gaya — Kul bill " + fmtRs(order.total) + ". Stock khud kam ho gaya hai.";
+      if (shortNames.length) msg += " Note: " + shortNames.join(", ") + " ka stock kam tha.";
+      showMsg("ord-msg", msg, true);
+      toast("Order #" + order.no + " — " + fmtRs(order.total));
+    });
+
+    // Waste
+    $("w-ing").addEventListener("change", function(){ $("w-unit").textContent = ING[this.value].unit; });
+    $("w-add").addEventListener("click", function(){
+      var ing = $("w-ing").value;
+      var qty = parseFloat($("w-qty").value);
+      if (isNaN(qty) || qty <= 0) { showMsg("w-msg", "Sahi quantity likhein — 0 se zyada honi chahiye.", false); return; }
+      var wEntry = { id: newId("w"), date: todayStr(), ing: ing, qty: qty, reason: $("w-reason").value.trim() };
+      state.waste.push(wEntry);
+      saveState(); renderAll();
+      syncWasteAdd(wEntry);
+      $("w-qty").value = ""; $("w-reason").value = "";
+      showMsg("w-msg", ing + " — " + fmtQty(qty) + " " + ING[ing].unit + " zaya darj ho gaya (" + fmtRs(qty*ING[ing].cost) + ").", true);
+    });
+    $("w-list").addEventListener("click", function(ev){
+      var btn = ev.target.closest("[data-del-w]"); if (!btn) return;
+      var delId = btn.getAttribute("data-del-w"), delEntry = null;
+      state.waste.forEach(function(e){ if (e.id === delId) delEntry = e; });
+      state.waste = state.waste.filter(function(e){ return e.id !== delId; });
+      saveState(); renderAll(); toast("Waste entry delete ho gayi");
+      if (delEntry) syncMovementDelete(delEntry);
+    });
+
+    // Stock take
+    $("t-ing").addEventListener("change", function(){ $("t-unit").textContent = ING[this.value].unit; });
+    $("t-add").addEventListener("click", function(){
+      var ing = $("t-ing").value;
+      var actual = parseFloat($("t-qty").value);
+      if (isNaN(actual) || actual < 0) { showMsg("t-msg", "Asal gintee sahi likhein (0 ya zyada).", false); return; }
+      var expected = stockNow()[ing];
+      var diff = Math.round((actual - expected)*1000)/1000;
+      var tEntry = { id: newId("t"), date: todayStr(), ing: ing, expected: expected, actual: actual, diff: diff };
+      state.takes.push(tEntry);
+      saveState(); renderAll();
+      syncTakeAdd(tEntry);
+      $("t-qty").value = "";
+      var txt = diff === 0 ? ing + ": koi farq nahi — gintee bilkul theek hai."
+        : ing + ": farq " + (diff>0 ? "+" : "−") + fmtQty(Math.abs(diff)) + " " + ING[ing].unit + " (" + (diff<0?"−":"+") + " " + fmtRs(Math.abs(diff*ING[ing].cost)) + "). Stock asal gintee par set ho gaya.";
+      showMsg("t-msg", txt, diff >= 0);
+      toast("Stock take darj: " + ing);
+    });
+
+    // Reset (do-step confirm — 15 second ki window, button par countdown nazar aata hai)
+    var resetArmed = false, resetTimer = null, resetTick = null;
+    function disarmReset(){
+      resetArmed = false;
+      clearTimeout(resetTimer); clearInterval(resetTick);
+      resetTimer = null; resetTick = null;
+      $("reset-btn").textContent = "Data Reset Karein";
+    }
+    $("reset-btn").addEventListener("click", function(){
+      var btn = this;
+      if (!resetArmed) {
+        resetArmed = true;
+        var secsLeft = 15;
+        btn.textContent = "Yaqeen hai? Dobara dabayein (" + secsLeft + "s) — saari entries saaf ho jayengi";
+        resetTick = setInterval(function(){
+          secsLeft -= 1;
+          if (secsLeft > 0 && resetArmed) btn.textContent = "Yaqeen hai? Dobara dabayein (" + secsLeft + "s) — saari entries saaf ho jayengi";
+        }, 1000);
+        resetTimer = setTimeout(disarmReset, 15000);
+        return;
+      }
+      disarmReset();
+      state = seedState(); cart = {};
+      saveState(); renderAll();
+      showMsg("reset-msg", "Demo data dobara load ho gaya hai.", true);
+      toast("Data reset ho gaya");
+    });
+
+    renderAll();
+    // Final list render ho jane ke baad hi prices nazar aayein — pehle sirf loading note dikhta hai,
+    // taake purani ya adhuri qeematein chand lamhon ke liye bhi flash na hon.
+    var revealed = false;
+    function reveal(){
+      if (revealed) return; revealed = true;
+      document.body.classList.add("ready");
+    }
+    if (window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(reveal); });
+    setTimeout(reveal, 400);
+    </script>
+    <script>
+    /* ================= SUPABASE SYNC (Step 3) =================
+       Server (Supabase) asal source of truth hai. Upar wala local data sirf
+       offline fallback / cache hai — server mil jaye to tamam reads/writes
+       Supabase se hote hain, aur inventory tables par Realtime nahi hai is
+       liye tab focus + waqfi poll par refetch hota hai. */
+    var SB_URL = "https://opwnzxktrckfxnhipuwy.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9wd256eGt0cmNrZnhuaGlwdXd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxOTUyNTcsImV4cCI6MjExMTc3MTI1N30.BDTCu_VTz5CmYyEg0LZaB8s5GHP_8Q7yZttn8MLpEW4";
+    var SEED_MARK = "zaiqa-seed-v1";
+    var MIGRATE_FLAG = "zaiqa-inventory-migrated-v1";
+    var SERVER_MODE = false;
+    var sbClient = null;
+    var INV_ID = {};          // ingredient name -> server uuid
+    var INV_NAME = {};        // server uuid -> ingredient name
+    var SERVER_STOCK = {};    // ingredient name -> server stock_qty
+    var MENU_ITEMS = [];      // server menu rows {id, name}
+    var MENU_ID_BY_LOCAL = {};// local dish name -> server menu id (ya null)
+    var MENU_HAS_RECIPE = {}; // server menu id -> true
+    var DEAL_SERVER_ID = null;
+    var DEAL_COVERED = false;
+    var DEAL_ID_BY_LOCAL = {};      // local deal name -> server deal id
+    var DEAL_COVERED_BY_LOCAL = {}; // local deal name -> components ki tarkeeb server par hai?
+
+    function sb(){
+      if (!window.supabase) return null;
+      if (!sbClient) sbClient = window.supabase.createClient(SB_URL, SB_KEY);
+      return sbClient;
+    }
+    function restHeaders(){
+      return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+    }
+    /* DB helpers — Supabase JS client (CDN) dastiyab ho to wahi, warna seedha PostgREST fetch */
+    async function dbSelect(table, params){
+      params = params || {};
+      var cols = params.columns || "*";
+      var c = sb();
+      if (c) {
+        var q = c.from(table).select(cols);
+        (params.eq || []).forEach(function(f){ q = q.eq(f[0], f[1]); });
+        if (params.order) { var p = params.order.split("."); q = q.order(p[0], { ascending: p[1] !== "desc" }); }
+        if (params.limit) q = q.limit(params.limit);
+        var r = await q;
+        if (r.error) throw r.error;
+        return r.data || [];
+      }
+      var url = SB_URL + "/rest/v1/" + table + "?select=" + encodeURIComponent(cols);
+      (params.eq || []).forEach(function(f){ url += "&" + encodeURIComponent(f[0]) + "=eq." + encodeURIComponent(f[1]); });
+      if (params.order) url += "&order=" + encodeURIComponent(params.order);
+      if (params.limit) url += "&limit=" + params.limit;
+      var res = await fetch(url, { headers: restHeaders() });
+      if (!res.ok) throw new Error("select " + table + " HTTP " + res.status);
+      return res.json();
+    }
+    async function dbInsert(table, rows){
+      var c = sb();
+      if (c) {
+        var r = await c.from(table).insert(rows).select();
+        if (r.error) throw r.error;
+        return r.data || [];
+      }
+      var res = await fetch(SB_URL + "/rest/v1/" + table, {
+        method: "POST",
+        headers: Object.assign(restHeaders(), { "Prefer": "return=representation" }),
+        body: JSON.stringify(rows)
+      });
+      if (!res.ok) throw new Error("insert " + table + " HTTP " + res.status);
+      return res.json();
+    }
+    async function dbPatch(table, id, values){
+      var c = sb();
+      if (c) {
+        var r = await c.from(table).update(values).eq("id", id);
+        if (r.error) throw r.error;
+        return;
+      }
+      var res = await fetch(SB_URL + "/rest/v1/" + table + "?id=eq." + encodeURIComponent(id), {
+        method: "PATCH", headers: restHeaders(), body: JSON.stringify(values)
+      });
+      if (!res.ok) throw new Error("patch " + table + " HTTP " + res.status);
+    }
+    async function dbDeleteEq(table, col, val){
+      var c = sb();
+      if (c) {
+        var r = await c.from(table).delete().eq(col, val);
+        if (r.error) throw r.error;
+        return;
+      }
+      var res = await fetch(SB_URL + "/rest/v1/" + table + "?" + encodeURIComponent(col) + "=eq." + encodeURIComponent(val), {
+        method: "DELETE", headers: restHeaders()
+      });
+      if (!res.ok) throw new Error("delete " + table + " HTTP " + res.status);
+    }
+    async function dbRpc(fn, args){
+      var c = sb();
+      if (c) {
+        var r = await c.rpc(fn, args);
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      var res = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+        method: "POST", headers: restHeaders(), body: JSON.stringify(args)
+      });
+      if (!res.ok) throw new Error("rpc " + fn + " HTTP " + res.status);
+      try { return await res.json(); } catch(e) { return null; }
+    }
+
+    /* ---------- helpers ---------- */
+    function pad2(n){ return String(n).padStart(2, "0"); }
+    function round3(n){ return Math.round(n * 1000) / 1000; }
+    function round4(n){ return Math.round(n * 10000) / 10000; }
+    function localDateOf(iso){
+      var d = new Date(iso);
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+    function localTimeOf(iso){
+      return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    }
+    function dateNoonISO(ds){
+      var p = String(ds).split("-");
+      return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0).toISOString();
+    }
+    function placedAtISO(dateStr, timeStr){
+      var d = new Date(dateStr + "T00:00:00");
+      var m = timeStr ? /(\d+):(\d+)\s*(AM|PM)/i.exec(timeStr) : null;
+      if (m) { var h = (+m[1]) % 12; if (/pm/i.test(m[3])) h += 12; d.setHours(h, +m[2], 0, 0); }
+      else d.setHours(12, 0, 0, 0);
+      return d.toISOString();
+    }
+    /* Server par unit ki sirf ye values chalti hain (check constraint) — page par
+       hamesha local unit hi dikhta hai, ye sirf server row ke liye tarjuma hai */
+    function serverUnit(u){
+      return { "litre": "L", "slice": "pcs", "bottle": "pcs", "can": "pcs" }[u] || u;
+    }
+    function showOffline(){ var el = $("offline-note"); if (el) el.style.display = "block"; }
+    function hideOffline(){ var el = $("offline-note"); if (el) el.style.display = "none"; }
+    function syncFailed(){ SERVER_MODE = false; showOffline(); }
+
+    /* Local dish naam ko server menu item se milana: pehle exact, phir
+       (Half)/(Full)/(4 pcs) jaisi suffixes hata kar, phir suffix/prefix match */
+    function normName(s){
+      return String(s || "").toLowerCase()
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\d+(\.\d+)?\s*(ml|l|pcs|pc|kg|gm|g)\b/g, " ")
+        .replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ").trim();
+    }
+    function matchMenuItem(localName){
+      if (localName in MENU_ID_BY_LOCAL) return MENU_ID_BY_LOCAL[localName];
+      var found = null, i, cands;
+      for (i = 0; i < MENU_ITEMS.length; i++) {
+        if (MENU_ITEMS[i].name.toLowerCase() === String(localName).toLowerCase()) { found = MENU_ITEMS[i].id; break; }
+      }
+      var ln = normName(localName);
+      if (!found && ln) {
+        cands = MENU_ITEMS.filter(function(m){ return normName(m.name) === ln; });
+        if (cands.length === 1) found = cands[0].id;
+      }
+      if (!found && ln) {
+        cands = MENU_ITEMS.filter(function(m){
+          var mn = normName(m.name);
+          return mn && (ln.slice(-(mn.length + 1)) === " " + mn);
+        });
+        if (cands.length) { cands.sort(function(a, b){ return normName(b.name).length - normName(a.name).length; }); found = cands[0].id; }
+      }
+      if (!found && ln) {
+        cands = MENU_ITEMS.filter(function(m){
+          var mn = normName(m.name);
+          return mn && (ln.indexOf(mn + " ") === 0 || mn.indexOf(ln + " ") === 0 || mn.slice(-(ln.length + 1)) === " " + ln);
+        });
+        if (cands.length) { cands.sort(function(a, b){ return normName(b.name).length - normName(a.name).length; }); found = cands[0].id; }
+      }
+      MENU_ID_BY_LOCAL[localName] = found;
+      return found;
+    }
+
+    /* ---------- server meta (ids, stock, menu, deal coverage) ---------- */
+    async function loadServerMeta(){
+      var inv = await dbSelect("inventory_items", { columns: "id,name,unit,stock_qty,min_qty,cost_per_unit", limit: 10000 });
+      INV_ID = {}; INV_NAME = {}; SERVER_STOCK = {};
+      inv.forEach(function(r){
+        INV_ID[r.name] = r.id; INV_NAME[r.id] = r.name; SERVER_STOCK[r.name] = Number(r.stock_qty);
+        if (ING[r.name]) { ING[r.name].min = Number(r.min_qty); ING[r.name].cost = Number(r.cost_per_unit); }
+      });
+      MENU_ITEMS = await dbSelect("menu_items", { columns: "id,name", limit: 10000 });
+      MENU_ID_BY_LOCAL = {};
+      var recs = await dbSelect("recipes", { columns: "menu_item_id", limit: 10000 });
+      MENU_HAS_RECIPE = {};
+      recs.forEach(function(r){ MENU_HAS_RECIPE[r.menu_item_id] = true; });
+      var deals = await dbSelect("deals", { columns: "id,name", limit: 100 });
+      DEAL_ID_BY_LOCAL = {}; DEAL_COVERED_BY_LOCAL = {};
+      deals.forEach(function(d){
+        if (d.name === "BBQ Family Deal") DEAL_ID_BY_LOCAL["Deal 3 (BBQ Night)"] = d.id;
+        else DEAL_ID_BY_LOCAL[d.name] = d.id;
+      });
+      DEAL_SERVER_ID = DEAL_ID_BY_LOCAL["Deal 3 (BBQ Night)"] || null;
+      var dealNames = Object.keys(DEAL_ID_BY_LOCAL);
+      for (var di = 0; di < dealNames.length; di++) {
+        var dItems = await dbSelect("deal_items", { columns: "menu_item_id", eq: [["deal_id", DEAL_ID_BY_LOCAL[dealNames[di]]]], limit: 100 });
+        DEAL_COVERED_BY_LOCAL[dealNames[di]] = dItems.length > 0 && dItems.every(function(r){ return !!MENU_HAS_RECIPE[r.menu_item_id]; });
+      }
+      DEAL_COVERED = !!DEAL_COVERED_BY_LOCAL["Deal 3 (BBQ Night)"];
+    }
+
+    /* ---------- first-load migration (ek dafa, idempotent) ---------- */
+    async function runMigration(){
+      var local = state; // is waqt state local (seed/cache) hai
+      var derived = stockNow();
+      // 1) inventory_items upsert — naam se match, local derived stock/min/cost
+      var inv = await dbSelect("inventory_items", { columns: "id,name", limit: 10000 });
+      var byName = {};
+      inv.forEach(function(r){ byName[r.name] = r; });
+      var inserts = [];
+      for (var i = 0; i < INGREDIENTS.length; i++) {
+        var nm = INGREDIENTS[i][0];
+        var vals = { stock_qty: round3(derived[nm] || 0), min_qty: INGREDIENTS[i][3], cost_per_unit: INGREDIENTS[i][4] };
+        if (byName[nm]) await dbPatch("inventory_items", byName[nm].id, vals);
+        else inserts.push({ name: nm, unit: serverUnit(INGREDIENTS[i][1]), stock_qty: vals.stock_qty, min_qty: vals.min_qty, cost_per_unit: vals.cost_per_unit });
+      }
+      if (inserts.length) await dbInsert("inventory_items", inserts);
+      await loadServerMeta();
+      // 1b) server menu mukammal karein: jo dishes/deals server par maujood nahi,
+      //     un ki order lines order_items mein ja hi nahi sakteen (har line ke liye
+      //     menu_item_id ya deal_id lazmi hai — order_item_one_source check).
+      var sortBase = 100, menuInserts = [];
+      MENU.forEach(function(cat){
+        cat[1].forEach(function(it){
+          if (DEAL_PARTS[it[0]]) return;
+          if (!matchMenuItem(it[0])) menuInserts.push({ name: it[0], category: cat[0], price_rs: it[1], is_active: true, sort_order: sortBase++ });
+        });
+      });
+      if (menuInserts.length) await dbInsert("menu_items", menuInserts);
+      var dealNames2 = Object.keys(DEAL_PARTS);
+      for (var dn = 0; dn < dealNames2.length; dn++) {
+        var dName = dealNames2[dn];
+        if (DEAL_ID_BY_LOCAL[dName]) continue;
+        var dDesc = "";
+        MENU.forEach(function(cat){ cat[1].forEach(function(it){ if (it[0] === dName && it[2]) dDesc = it[2]; }); });
+        var dIns = await dbInsert("deals", [{ name: dName, description: dDesc, deal_price_rs: PRICE[dName] || 0, is_active: true, sort_order: 50 + dn }]);
+        if (!dIns.length) continue;
+        var dRows = DEAL_PARTS[dName].map(function(part){
+          return { deal_id: dIns[0].id, menu_item_id: matchMenuItem(part[0]), qty: part[1] };
+        }).filter(function(r){ return !!r.menu_item_id; });
+        if (dRows.length) await dbInsert("deal_items", dRows);
+      }
+      await loadServerMeta();
+      // 2) recipes seed — jis server dish ki tarkeeb abhi khali hai
+      var recRows = await dbSelect("recipes", { columns: "menu_item_id", limit: 10000 });
+      var has = {};
+      recRows.forEach(function(r){ has[r.menu_item_id] = true; });
+      var rows = [];
+      Object.keys(local.recipes).forEach(function(dish){
+        var mid = matchMenuItem(dish);
+        if (!mid || has[mid]) return;
+        (local.recipes[dish] || []).forEach(function(p){
+          if (INV_ID[p[0]]) rows.push({ menu_item_id: mid, inventory_item_id: INV_ID[p[0]], qty_per_serving: p[1] });
+        });
+      });
+      for (var c = 0; c < rows.length; c += 200) await dbInsert("recipes", rows.slice(c, c + 200));
+      // 3) purani movement history — sirf log rows (stock_qty pehle hi step 1 mein set hai)
+      var markMov = await dbSelect("stock_movements", { columns: "id", eq: [["note", SEED_MARK]], limit: 1 });
+      if (!markMov.length) {
+        var mrows = [], seq = 0;
+        function stamp(ds){ return new Date(new Date(dateNoonISO(ds)).getTime() + (seq++) * 1000).toISOString(); }
+        local.stockIn.forEach(function(e){
+          if (!INV_ID[e.ing]) return;
+          mrows.push({ inventory_item_id: INV_ID[e.ing], movement_type: "stock_in", qty: e.qty,
+            unit_cost: e.cost != null ? round4(e.cost / e.qty) : ING[e.ing].cost, note: SEED_MARK, created_at: stamp(e.date) });
+        });
+        local.waste.forEach(function(e){
+          if (!INV_ID[e.ing]) return;
+          mrows.push({ inventory_item_id: INV_ID[e.ing], movement_type: "waste", qty: e.qty,
+            unit_cost: ING[e.ing].cost, note: e.reason || null, created_at: stamp(e.date) });
+        });
+        local.takes.forEach(function(e){
+          if (!INV_ID[e.ing]) return;
+          mrows.push({ inventory_item_id: INV_ID[e.ing], movement_type: "adjustment", qty: e.diff,
+            unit_cost: ING[e.ing].cost, note: "Stock take", created_at: stamp(e.date) });
+        });
+        if (mrows.length) await dbInsert("stock_movements", mrows);
+      }
+      // 4) seed orders + unke 'used' log rows (deduct NAHI chalana — stock pehle hi step 1 mein hai).
+      //    Jo seed order mukammal (items ke saath) pehle se server par hai, use dobara nahi dalna.
+      var marked = await dbSelect("orders", { columns: "id,total_rs", eq: [["notes", SEED_MARK]], limit: 100 });
+      var doneTotals = {};
+      if (marked.length) {
+        var mItems = await dbSelect("order_items", { columns: "order_id", limit: 10000 });
+        var cntByOrder = {};
+        mItems.forEach(function(r){ cntByOrder[r.order_id] = (cntByOrder[r.order_id] || 0) + 1; });
+        marked.forEach(function(o){ if (cntByOrder[o.id] > 0) doneTotals[Number(o.total_rs)] = true; });
+      }
+      {
+        for (var oi = 0; oi < local.orders.length; oi++) {
+          var o = local.orders[oi];
+          if (doneTotals[o.total]) continue;
+          var placed = placedAtISO(o.date, o.time);
+          var ins = await dbInsert("orders", [{
+            table_number: o.type === "delivery" ? null : (parseInt(o.table, 10) || null),
+            order_type: o.type === "delivery" ? "delivery" : "dine_in",
+            status: "served", subtotal_rs: o.subtotal, delivery_fee_rs: o.fee, total_rs: o.total,
+            notes: SEED_MARK, placed_at: placed
+          }]);
+          if (!ins.length) continue;
+          var oid = ins[0].id;
+          var irows = o.items.map(function(it, ix){
+            var dealId = DEAL_PARTS[it[0]] ? (DEAL_ID_BY_LOCAL[it[0]] || null) : null;
+            return { order_id: oid, menu_item_id: dealId ? null : matchMenuItem(it[0]),
+              deal_id: dealId, item_name: it[0],
+              unit_price_rs: PRICE[it[0]] || 0, qty: it[1], line_total_rs: (PRICE[it[0]] || 0) * it[1],
+              created_at: new Date(new Date(placed).getTime() + ix * 1000).toISOString() };
+          });
+          if (irows.length) await dbInsert("order_items", irows);
+          var cons = consumptionMap([o]), urows = [];
+          Object.keys(cons).forEach(function(ing){
+            if (INV_ID[ing] && cons[ing] > 0) urows.push({ inventory_item_id: INV_ID[ing], movement_type: "used",
+              qty: -round3(cons[ing]), unit_cost: ING[ing].cost, order_id: oid, created_at: placed });
+          });
+          if (urows.length) await dbInsert("stock_movements", urows);
+        }
+      }
+      try { localStorage.setItem(MIGRATE_FLAG, "1"); } catch(e) {}
+    }
+
+    /* ---------- server se state banana (reads) ---------- */
+    async function loadServerState(){
+      await loadServerMeta();
+      var recRows = await dbSelect("recipes", { columns: "menu_item_id,inventory_item_id,qty_per_serving", limit: 10000 });
+      var byMenu = {};
+      recRows.forEach(function(r){
+        var ingName = INV_NAME[r.inventory_item_id];
+        if (!ingName) return;
+        (byMenu[r.menu_item_id] = byMenu[r.menu_item_id] || []).push([ingName, round3(Number(r.qty_per_serving))]);
+      });
+      var newRecipes = clone(state.recipes);
+      Object.keys(newRecipes).forEach(function(dish){
+        var mid = matchMenuItem(dish);
+        if (mid && byMenu[mid]) newRecipes[dish] = byMenu[mid];
+      });
+      // Server se match na hone wali dishes ki purani values bhi round kar dein
+      Object.keys(newRecipes).forEach(function(dish){
+        newRecipes[dish] = (newRecipes[dish] || []).map(function(p){ return [p[0], round3(Number(p[1]))]; });
+      });
+      var movs = await dbSelect("stock_movements", {
+        columns: "id,inventory_item_id,movement_type,qty,unit_cost,note,order_id,created_at",
+        order: "created_at.asc", limit: 10000
+      });
+      var newStockIn = [], newWaste = [], newTakes = [];
+      var running = {};
+      ING_NAMES.forEach(function(nm){ running[nm] = ING[nm].opening; });
+      movs.forEach(function(m){
+        var ingName = INV_NAME[m.inventory_item_id];
+        if (!ingName) return;
+        var q = Number(m.qty);
+        if (m.movement_type === "stock_in") {
+          newStockIn.push({ id: m.id, date: localDateOf(m.created_at), ing: ingName, qty: q,
+            cost: m.unit_cost != null ? Math.round(q * Number(m.unit_cost)) : null });
+          running[ingName] += q;
+        } else if (m.movement_type === "waste") {
+          newWaste.push({ id: m.id, date: localDateOf(m.created_at), ing: ingName, qty: Math.abs(q),
+            reason: m.note && m.note !== SEED_MARK ? m.note : "" });
+          running[ingName] -= Math.abs(q);
+        } else if (m.movement_type === "used") {
+          running[ingName] += q;
+        } else if (m.movement_type === "adjustment") {
+          var exp = round3(running[ingName]);
+          newTakes.push({ id: m.id, date: localDateOf(m.created_at), ing: ingName, expected: exp, actual: round3(exp + q), diff: q });
+          running[ingName] += q;
+        }
+      });
+      var ords = await dbSelect("orders", {
+        columns: "id,order_number,table_number,order_type,subtotal_rs,delivery_fee_rs,total_rs,placed_at",
+        order: "placed_at.asc", limit: 10000
+      });
+      var items = await dbSelect("order_items", { columns: "order_id,item_name,qty,created_at", order: "created_at.asc", limit: 10000 });
+      var byOrder = {};
+      items.forEach(function(it){ (byOrder[it.order_id] = byOrder[it.order_id] || []).push([it.item_name, Number(it.qty)]); });
+      var maxNo = 0;
+      var newOrders = ords.map(function(o){
+        if (Number(o.order_number) > maxNo) maxNo = Number(o.order_number);
+        return { id: o.id, no: o.order_number, date: localDateOf(o.placed_at), time: localTimeOf(o.placed_at),
+          type: o.order_type === "delivery" ? "delivery" : "dine",
+          table: o.table_number != null ? String(o.table_number) : "",
+          items: byOrder[o.id] || [], subtotal: Number(o.subtotal_rs) || 0,
+          fee: Number(o.delivery_fee_rs) || 0, total: Number(o.total_rs) || 0 };
+      });
+      state = { recipes: newRecipes, stockIn: newStockIn, orders: newOrders, waste: newWaste,
+        takes: newTakes, nextOrderNo: maxNo + 1, nextId: state.nextId || 100 };
+      saveState();
+    }
+
+    /* ---------- refresh (focus / poll) ---------- */
+    var refreshing = false, refreshQueued = false;
+    async function refreshFromServer(){
+      if (!SERVER_MODE) return;
+      if (refreshing) { refreshQueued = true; return; }
+      refreshing = true;
+      try { await loadServerState(); renderAll(); } catch(e) {}
+      refreshing = false;
+      if (refreshQueued) { refreshQueued = false; refreshFromServer(); }
+    }
+    function userIsEditing(){
+      var a = document.activeElement;
+      if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) return true;
+      return !!document.querySelector("details.recipe[open]");
+    }
+    window.addEventListener("focus", function(){ if (SERVER_MODE && !userIsEditing()) refreshFromServer(); });
+    document.addEventListener("visibilitychange", function(){
+      if (!document.hidden && SERVER_MODE && !userIsEditing()) refreshFromServer();
+    });
+    setInterval(function(){ if (SERVER_MODE && !document.hidden && !userIsEditing()) refreshFromServer(); }, 60000);
+
+    /* ---------- writes (local entry pehle screen par, phir server par sync) ---------- */
+    async function dbPatchStock(ing){
+      if (!INV_ID[ing]) return;
+      var v = round3(stockNow()[ing]);
+      await dbPatch("inventory_items", INV_ID[ing], { stock_qty: v });
+      SERVER_STOCK[ing] = v;
+    }
+    function syncStockInAdd(entry){
+      if (!SERVER_MODE) return;
+      (async function(){
+        try {
+          await dbInsert("stock_movements", [{ inventory_item_id: INV_ID[entry.ing], movement_type: "stock_in",
+            qty: entry.qty, unit_cost: entry.cost != null ? round4(entry.cost / entry.qty) : ING[entry.ing].cost,
+            note: null, created_at: dateNoonISO(entry.date) }]);
+          await dbPatchStock(entry.ing);
+          refreshFromServer();
+        } catch(e) { syncFailed(); }
+      })();
+    }
+    function syncWasteAdd(entry){
+      if (!SERVER_MODE) return;
+      (async function(){
+        try {
+          await dbInsert("stock_movements", [{ inventory_item_id: INV_ID[entry.ing], movement_type: "waste",
+            qty: entry.qty, unit_cost: ING[entry.ing].cost, note: entry.reason || null }]);
+          await dbPatchStock(entry.ing);
+          refreshFromServer();
+        } catch(e) { syncFailed(); }
+      })();
+    }
+    function syncTakeAdd(entry){
+      if (!SERVER_MODE) return;
+      (async function(){
+        try {
+          await dbInsert("stock_movements", [{ inventory_item_id: INV_ID[entry.ing], movement_type: "adjustment",
+            qty: entry.diff, unit_cost: ING[entry.ing].cost, note: "Stock take" }]);
+          await dbPatchStock(entry.ing);
+          refreshFromServer();
+        } catch(e) { syncFailed(); }
+      })();
+    }
+    function syncMovementDelete(entry){
+      if (!SERVER_MODE) return;
+      (async function(){
+        try {
+          await dbDeleteEq("stock_movements", "id", entry.id);
+          await dbPatchStock(entry.ing);
+          refreshFromServer();
+        } catch(e) { syncFailed(); }
+      })();
+    }
+    function syncRecipeSave(item){
+      if (!SERVER_MODE) return;
+      (async function(){
+        try {
+          var mid = matchMenuItem(item);
+          if (!mid) return;
+          await dbDeleteEq("recipes", "menu_item_id", mid);
+          var rows = (state.recipes[item] || []).filter(function(p){ return !!INV_ID[p[0]]; })
+            .map(function(p){ return { menu_item_id: mid, inventory_item_id: INV_ID[p[0]], qty_per_serving: p[1] }; });
+          if (rows.length) await dbInsert("recipes", rows);
+          MENU_HAS_RECIPE[mid] = rows.length > 0;
+          refreshFromServer();
+        } catch(e) { syncFailed(); }
+      })();
+    }
+    function syncOrderPlace(order){
+      if (!SERVER_MODE) return;
+      (async function(){
+        try {
+          var ins = await dbInsert("orders", [{
+            table_number: order.type === "delivery" ? null : (parseInt(order.table, 10) || null),
+            order_type: order.type === "delivery" ? "delivery" : "dine_in",
+            status: "received", subtotal_rs: order.subtotal, delivery_fee_rs: order.fee,
+            total_rs: order.total, placed_at: new Date().toISOString()
+          }]);
+          if (!ins.length) throw new Error("order insert khali jawab");
+          var oid = ins[0].id;
+          var irows = order.items.map(function(it){
+            var dealId = DEAL_PARTS[it[0]] ? (DEAL_ID_BY_LOCAL[it[0]] || null) : null;
+            return { order_id: oid, menu_item_id: dealId ? null : matchMenuItem(it[0]),
+              deal_id: dealId, item_name: it[0],
+              unit_price_rs: PRICE[it[0]] || 0, qty: it[1], line_total_rs: (PRICE[it[0]] || 0) * it[1] };
+          });
+          if (irows.length) await dbInsert("order_items", irows);
+          await dbRpc("deduct_stock_for_order", { p_order_id: oid });
+          // Jin lines ki server par tarkeeb nahi, un ka istemal haath se darj karein —
+          // jo function pehle kar chuka hai use dobara nahi katna.
+          var manual = {}, affected = {};
+          order.items.forEach(function(it){
+            var covered;
+            if (DEAL_PARTS[it[0]]) covered = !!DEAL_COVERED_BY_LOCAL[it[0]];
+            else { var mid = matchMenuItem(it[0]); covered = !!mid && !!MENU_HAS_RECIPE[mid]; }
+            recipeFor(it[0]).forEach(function(p){
+              affected[p[0]] = true;
+              if (!covered) manual[p[0]] = (manual[p[0]] || 0) + p[1] * it[1];
+            });
+          });
+          var urows = Object.keys(manual).filter(function(ing){ return INV_ID[ing] && manual[ing] > 0; })
+            .map(function(ing){ return { inventory_item_id: INV_ID[ing], movement_type: "used",
+              qty: -round3(manual[ing]), unit_cost: ING[ing].cost, order_id: oid }; });
+          if (urows.length) await dbInsert("stock_movements", urows);
+          var aff = Object.keys(affected);
+          for (var i = 0; i < aff.length; i++) await dbPatchStock(aff[i]);
+          refreshFromServer();
+        } catch(e) { syncFailed(); }
+      })();
+    }
+
+    /* ---------- shuruaat: server mile to migration + server data, warna offline note ---------- */
+    (async function initServer(){
+      try {
+        await loadServerMeta();
+        var migrated = false;
+        try { migrated = localStorage.getItem(MIGRATE_FLAG) === "1"; } catch(e) {}
+        if (!migrated) await runMigration();
+        await loadServerState();
+        SERVER_MODE = true;
+        hideOffline();
+        renderAll();
+      } catch(e) {
+        SERVER_MODE = false;
+        showOffline();
+      }
+    })();
+    </script>
+  </body>
+</html>
