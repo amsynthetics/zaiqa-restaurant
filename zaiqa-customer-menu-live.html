@@ -495,10 +495,11 @@
 <div class="admin-back hidden" id="adminBack"></div>
 <div class="admin-panel hidden" id="adminPanel" role="dialog" aria-label="Menu Management">
   <button class="close-x" id="adminClose" type="button" aria-label="Band karein">✕</button>
-  <h2>Menu Management — Owner</h2>
+  <h2 id="adminTitle">Menu Management — Owner</h2>
   <p class="sec-sub" style="margin-bottom:4px">Yahan jo change karenge, customer menu mein <b>foran</b> nazar aayega — naam, price, Out of Stock, naya item ya delete. Menu ab live server (Supabase) se bhi linked hai — neeche server status dekhein.</p>
   <p class="sync-note" id="adminSyncNote">Server status check ho raha hai…</p>
   <div id="adminList"></div>
+  <div id="adminOwnerOnly">
   <h3>Naya Item Add Karein</h3>
   <div class="field">
     <label for="newItemName">Item ka naam</label>
@@ -521,6 +522,7 @@
     <button class="btn btn-line" id="adminResetBtn" type="button">↺ Menu Reset Karein (Asal Menu Wapas)</button>
   </div>
   <p style="font-size:.8rem;color:var(--muted);text-align:center;margin:12px 0 0">Reset se saari owner changes khatam ho jayengi aur asal 35 dishes wala menu wapas aa jayega.</p>
+  </div>
   <div id="pinChangeBox" class="hidden">
     <h3>PIN Badlein (Owner)</h3>
     <div class="field">
@@ -1597,6 +1599,8 @@ function adminItemRow(m){
 function renderAdmin(){
   var list = $("adminList"); list.innerHTML = "";
   $("pinChangeBox").classList.toggle("hidden", adminRole!=="owner");
+  $("adminTitle").textContent = adminRole==="manager" ? "Menu Management \u2014 Manager" : "Menu Management \u2014 Owner";
+  $("adminOwnerOnly").classList.toggle("hidden", adminRole!=="owner");
   CATS.forEach(function(c){
     var items = MENU.filter(function(m){ return m.cat===c.id; });
     if(!items.length) return;
