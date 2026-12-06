@@ -265,6 +265,21 @@
     .sheet{transition:none}
     .toast{transition:none}
   }
+/* Fix 1/2/5/10 (CEO duty 2026-12-06) — naye elements, purani styling ke saath */
+.kitchen-tag{display:inline-block;font-size:.72rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:3px 0 7px;letter-spacing:.02em}
+.cart-note{padding:2px 0 12px;border-bottom:1px solid var(--line)}
+.cart-note input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);color:var(--ink);font-family:inherit;font-size:.9rem}
+.note-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.note-chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer}
+.note-chips button:hover{border-color:var(--gold)}
+.bill-order{padding:10px 0;border-bottom:1px solid var(--line)}
+.bill-order .b-head{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;margin-bottom:4px}
+.bill-order .b-line{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;color:var(--muted);padding:1px 0}
+.bill-order .b-total{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-top:5px}
+.pin-panel{position:fixed;left:0;right:0;bottom:0;top:22vh;z-index:85;background:var(--bg);border-radius:20px 20px 0 0;max-width:480px;margin:0 auto;padding:20px 18px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);overflow-y:auto}
+.pin-err{color:var(--red);font-weight:700;font-size:.88rem}
+.pin-hint{font-size:.8rem;color:var(--muted);text-align:center}
+.a-kitchen{font-size:.72rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -408,6 +423,19 @@
     <p class="sec-sub" id="cartContext" style="margin-bottom:6px"></p>
     <div id="cartLines"></div>
     <div class="totals" id="cartTotals"></div>
+    <div class="actions" id="billBtnWrap">
+      <button class="btn btn-line hidden" id="billBtn" type="button">🧾 Table Ka Running Bill Dekhein</button>
+    </div>
+    <div id="billView" class="hidden">
+      <h3>Table <span id="billTableNo"></span> — Running Bill</h3>
+      <p class="sec-sub">Is table ke ab tak place kiye gaye orders — jo abhi pay nahi hue.</p>
+      <div id="billLines"></div>
+      <div class="totals" id="billTotals"></div>
+      <div class="actions">
+        <button class="btn btn-line" id="billRefreshBtn" type="button">↻ Bill Refresh Karein</button>
+        <button class="btn btn-line" id="billCloseBtn" type="button">Bill Band Karein</button>
+      </div>
+    </div>
     <div class="field">
       <label for="custName">Aap ka naam (optional)</label>
       <input id="custName" type="text" placeholder="e.g. Ahmed" autocomplete="name" />
@@ -493,6 +521,37 @@
     <button class="btn btn-line" id="adminResetBtn" type="button">↺ Menu Reset Karein (Asal Menu Wapas)</button>
   </div>
   <p style="font-size:.8rem;color:var(--muted);text-align:center;margin:12px 0 0">Reset se saari owner changes khatam ho jayengi aur asal 35 dishes wala menu wapas aa jayega.</p>
+  <div id="pinChangeBox" class="hidden">
+    <h3>PIN Badlein (Owner)</h3>
+    <div class="field">
+      <label for="pinOwnerNew">Naya Owner PIN (4-digit)</label>
+      <input id="pinOwnerNew" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+    </div>
+    <div class="field">
+      <label for="pinManagerNew">Naya Manager PIN (4-digit)</label>
+      <input id="pinManagerNew" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+    </div>
+    <div class="admin-actions">
+      <button class="btn btn-green" id="pinSaveBtn" type="button">PIN Save Karein</button>
+    </div>
+    <p style="font-size:.8rem;color:var(--muted)">Default PIN: Owner 1234, Manager 5678. PIN badalne ke baad dobara PIN se login karna hoga.</p>
+  </div>
+</div>
+
+<div class="admin-back hidden" id="pinBack"></div>
+<div class="pin-panel hidden" id="pinPanel" role="dialog" aria-label="Menu Management PIN">
+  <button class="close-x" id="pinClose" type="button" aria-label="Band karein">✕</button>
+  <h2>Menu Management — PIN</h2>
+  <p class="sec-sub">Sirf owner / manager ke liye. 4-digit PIN likhein.</p>
+  <div class="field">
+    <label for="pinInput">PIN</label>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+  </div>
+  <p class="pin-err hidden" id="pinErr">Ghalat PIN — dobara koshish karein.</p>
+  <div class="actions">
+    <button class="btn btn-green" id="pinSubmitBtn" type="button">Menu Management Kholein</button>
+  </div>
+  <p class="pin-hint">Owner PIN: full access (add / delete / price / PIN). Manager PIN: naam, price aur availability badal sakta hai — delete nahi kar sakta.</p>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -756,6 +815,29 @@ function loadFromServer(){
 
 /* ================= STATE ================= */
 var cart = {};
+var cartNotes = {}; /* Fix 5 — har cart item ka note, item id -> note text */
+
+/* ================= FIX 10 — DISH-KITCHEN TAGGING (Desi / Chinese / Drinks) =================
+   Rule (Sigma ki kitchen board bhi isi rule se route kare — order_items mein kitchen
+   column nahi hai, is liye board menu_items.category + menu_item_id se derive kare):
+   - Chinese: naam mein "Fried Rice" wali dishes (Chicken/Vegetable Fried Rice).
+   - Drinks:  Desserts & Drinks category (chai, lassi, falooda, kheer, gulab jamun,
+               soft drink, paani) — drinks counter se serve hoti hain.
+   - Desi:    baaki sab — BBQ, Karahi, Daal, Biryani/Rice, Naan/Roti aur Fast Food
+               (grill / tandoor / fryer — teesri kitchen nahi, is liye Fast Food Desi
+               station par hai). */
+var KITCHENS = { desi: "Desi Kitchen", chinese: "Chinese Kitchen", drinks: "Drinks Kitchen" };
+function kitchenOf(m){
+  var nm = String(m.name || "").toLowerCase();
+  if(nm.indexOf("fried rice") !== -1) return "chinese";
+  if(m.cat === "sweet") return "drinks";
+  return "desi";
+}
+function dealKitchens(d){
+  var seen = {};
+  (d.parts || []).forEach(function(p){ var it = byId[p[0]]; if(it) seen[kitchenOf(it)] = true; });
+  return Object.keys(seen).map(function(k){ return KITCHENS[k]; }).join(" + ") || "—";
+}
 var menuClickBound = false;
 var orderType = "dinein";
 var tableNo = null;
@@ -862,6 +944,7 @@ function renderTables(){
 function setTable(n){
   tableNo = n;
   if(orderType!=="dinein") setOrderType("dinein");
+  $("billView").classList.add("hidden");
   renderTables(); updateCartUI();
 }
 function setOrderType(t){
@@ -1022,7 +1105,7 @@ function renderMenu(){
         : '<span class="price">'+rs(m.price)+'</span><span data-stepper="'+m.id+'">'+stepperHTML(m.id)+"</span>";
       card.innerHTML =
         '<div class="photo"><img src="'+m.img+'" alt="'+esc(m.alt)+'" loading="lazy" />' + (m.tag ? '<span class="tag">'+esc(m.tag)+"</span>" : "") + (m.oos ? '<span class="oos-badge">Out of Stock</span>' : "") + "</div>" +
-        '<div class="body"><h3>'+esc(m.name)+"</h3><p>"+esc(m.desc)+'</p><div class="foot">'+foot+"</div></div>";
+        '<div class="body"><h3>'+esc(m.name)+'</h3><span class="kitchen-tag">'+esc(KITCHENS[kitchenOf(m)])+"</span><p>"+esc(m.desc)+'</p><div class="foot">'+foot+"</div></div>";
       grid.appendChild(card);
     });
     main.appendChild(sec);
@@ -1068,7 +1151,7 @@ function addToCart(id){
 }
 function changeQty(id, d){
   cart[id] = (cart[id]||0) + d;
-  if(cart[id]<=0) delete cart[id];
+  if(cart[id]<=0){ delete cart[id]; delete cartNotes[id]; }
   updateCartUI();
 }
 function cartContextText(){
@@ -1077,7 +1160,7 @@ function cartContextText(){
 }
 function waLink(){
   var lines = ["Assalam-o-Alaikum! Zaiqa Restaurant mein order karna hai:", ""];
-  for(var k in cart){ lines.push("• " + byId[k].name + " × " + cart[k] + " — " + rs(byId[k].price*cart[k])); }
+  for(var k in cart){ lines.push("• " + byId[k].name + " × " + cart[k] + " — " + rs(byId[k].price*cart[k])); if(cartNotes[k]) lines.push("   ↳ Note: " + cartNotes[k]); }
   lines.push("");
   lines.push("Subtotal: " + rs(cartSubtotal()));
   if(orderType==="delivery"){
@@ -1119,6 +1202,32 @@ function updateCartUI(){
         btns[0].addEventListener("click", function(){ changeQty(id,-1); });
         btns[1].addEventListener("click", function(){ changeQty(id, 1); });
         lines.appendChild(row);
+        /* Fix 5 — har item ke saath note + quick chips (kitchen bhi dikhayein) */
+        (function(){
+          var nd = document.createElement("div");
+          nd.className = "cart-note";
+          var kitchenLbl = item.parts ? dealKitchens(item) : KITCHENS[kitchenOf(item)];
+          nd.innerHTML = '<input type="text" maxlength="120" placeholder="Is item ke liye note — e.g. mirch kam" value="' + esc(cartNotes[id]||"") + '" aria-label="' + esc(item.name) + ' ke liye note" />' +
+            '<div class="note-chips">' +
+            ["Mirch kam","Mirch zyada","No onion","Extra raita"].map(function(c){ return '<button type="button">'+c+"</button>"; }).join("") +
+            "</div>" +
+            '<div style="font-size:.75rem;color:var(--muted);margin-top:5px">Kitchen: ' + esc(kitchenLbl) + "</div>";
+          var inp = nd.querySelector("input");
+          inp.addEventListener("input", function(){
+            cartNotes[id] = inp.value.trim();
+            if(!cartNotes[id]) delete cartNotes[id];
+            if(cartCount()>0) $("waCartBtn").href = waLink();
+          });
+          nd.querySelectorAll(".note-chips button").forEach(function(ch){
+            ch.addEventListener("click", function(){
+              var v = inp.value.trim();
+              inp.value = v ? (v + ", " + ch.textContent) : ch.textContent;
+              cartNotes[id] = inp.value.trim();
+              if(cartCount()>0) $("waCartBtn").href = waLink();
+            });
+          });
+          lines.appendChild(nd);
+        })();
       })(k);
     }
   }
@@ -1134,7 +1243,54 @@ function updateCartUI(){
   $("waCartBtn").href = wa;
   $("waTopBtn").href = count>0 ? wa : ("https://wa.me/" + PHONE_WA + "?text=" + encodeURIComponent("Assalam-o-Alaikum! Zaiqa Restaurant se order karna hai."));
   $("placeOrderBtn").disabled = count===0;
+  var billBtn = $("billBtn");
+  if(billBtn) billBtn.classList.toggle("hidden", !(orderType==="dinein" && tableNo));
 }
+
+/* ================= FIX 1 — RUNNING BILL (customer side) =================
+   Dine-in table ka running bill: us table ke saare UNPAID orders (server se),
+   har order ki lines + total aur grand total. Ye customer ke liye us ke apne
+   table ka bill hai — counter ka table-wise bill Sigma/Delta ke hisse mein hai. */
+function billStatusLabel(key){
+  for(var i=0;i<STATUS.length;i++){ if(STATUS[i].key===key) return STATUS[i].label; }
+  return key;
+}
+function loadBill(){
+  var box = $("billLines"), tot = $("billTotals");
+  $("billTableNo").textContent = tableNo;
+  if(!tableNo){ box.innerHTML = "<p>Pehle apna table number select karein.</p>"; tot.innerHTML = ""; return; }
+  if(!sb){ box.innerHTML = "<p>Server se connect nahi ho saka — bill abhi nahi dikh sakta. Internet check karein.</p>"; tot.innerHTML = ""; return; }
+  box.innerHTML = "<p>Bill load ho raha hai\u2026</p>"; tot.innerHTML = "";
+  sb.from("orders").select("id,order_number,status,total_rs,placed_at").eq("table_number", tableNo).eq("payment_status", "unpaid").order("placed_at", { ascending: true }).then(function(res){
+    if(res.error || !res.data){ box.innerHTML = "<p>Bill load nahi ho saka — dobara koshish karein.</p>"; return; }
+    if(!res.data.length){ box.innerHTML = "<p>Is table ka koi unpaid bill nahi hai — abhi tak koi order place nahi hua, ya bill pay ho chuka hai.</p>"; return; }
+    var ids = res.data.map(function(o){ return o.id; });
+    sb.from("order_items").select("order_id,item_name,qty,line_total_rs").in("order_id", ids).then(function(r2){
+      var byOrder = {};
+      if(r2.data){ r2.data.forEach(function(li){ (byOrder[li.order_id] = byOrder[li.order_id] || []).push(li); }); }
+      var grand = 0, html = "";
+      res.data.forEach(function(o){
+        grand += Number(o.total_rs) || 0;
+        var t = new Date(o.placed_at);
+        var tm = ("0"+t.getHours()).slice(-2) + ":" + ("0"+t.getMinutes()).slice(-2);
+        html += '<div class="bill-order"><div class="b-head"><span><b>Order #' + o.order_number + '</b> \u2014 ' + esc(billStatusLabel(o.status)) + '</span><span>' + tm + '</span></div>';
+        (byOrder[o.id] || []).forEach(function(li){
+          html += '<div class="b-line"><span>' + esc(li.item_name) + ' \u00d7 ' + li.qty + '</span><span>' + rs(li.line_total_rs) + '</span></div>';
+        });
+        html += '<div class="b-total"><span>Order total</span><span>' + rs(o.total_rs) + '</span></div></div>';
+      });
+      box.innerHTML = html;
+      tot.innerHTML = '<div class="row grand"><span>Table ' + tableNo + ' ka total (unpaid)</span><span>' + rs(grand) + '</span></div><div class="row"><span class="free-note">Bill counter par pay hoga.</span></div>';
+    }).catch(function(){ box.innerHTML = "<p>Bill load nahi ho saka — dobara koshish karein.</p>"; });
+  }).catch(function(){ box.innerHTML = "<p>Bill load nahi ho saka — dobara koshish karein.</p>"; });
+}
+$("billBtn").addEventListener("click", function(){
+  $("billView").classList.remove("hidden");
+  loadBill();
+  $("billView").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+$("billRefreshBtn").addEventListener("click", loadBill);
+$("billCloseBtn").addEventListener("click", function(){ $("billView").classList.add("hidden"); });
 
 /* ================= SHEET ================= */
 function openSheet(){ $("cartSheet").classList.add("show"); $("sheetBack").classList.add("show"); }
@@ -1142,7 +1298,7 @@ function closeSheetFn(){ $("cartSheet").classList.remove("show"); $("sheetBack")
 $("cartBarBtn").addEventListener("click", openSheet);
 $("closeSheet").addEventListener("click", closeSheetFn);
 $("sheetBack").addEventListener("click", closeSheetFn);
-$("clearCartBtn").addEventListener("click", function(){ cart = {}; updateCartUI(); toast("Cart saaf ho gaya."); });
+$("clearCartBtn").addEventListener("click", function(){ cart = {}; cartNotes = {}; updateCartUI(); toast("Cart saaf ho gaya."); });
 
 /* ================= DELIVERY DETAILS (zaroori) ================= */
 function deliveryDetailsOK(){
@@ -1247,7 +1403,15 @@ $("placeOrderBtn").addEventListener("click", function(){
     customer_phone: orderType==="delivery" ? (ph || null) : null,
     subtotal_rs: sub, delivery_fee_rs: fee, total_rs: total,
     payment_status: "unpaid",
-    notes: ((orderType==="delivery" && ad ? ("Address: " + ad + ". ") : "") + (nt || "")) || null,
+    notes: (function(){
+      var parts = [];
+      if(orderType==="delivery" && ad) parts.push("Address: " + ad + ".");
+      if(nt) parts.push(nt);
+      var inotes = [];
+      for(var k in cartNotes){ if(byId[k]) inotes.push(byId[k].name + " \u00d7" + cart[k] + ": " + cartNotes[k]); }
+      if(inotes.length) parts.push("Item notes: " + inotes.join("; "));
+      return parts.join(" ") || null;
+    })(),
     placed_at: new Date().toISOString()
   };
   function doInsert(r){ return sb.from("orders").insert(r).select().single(); }
@@ -1275,7 +1439,7 @@ $("placeOrderBtn").addEventListener("click", function(){
     });
   }).then(function(){
     $("orderNoLine").textContent = "Order #" + liveOrderNo + " — " + cartContextText() + " — Total " + rs(total) + " (Live — kitchen tak pahunch gaya)";
-    cart = {};
+    cart = {}; cartNotes = {};
     updateCartUI();
     $("cartView").classList.add("hidden");
     $("statusView").classList.remove("hidden");
@@ -1292,7 +1456,7 @@ $("placeOrderBtn").addEventListener("click", function(){
 $("newOrderBtn").addEventListener("click", function(){
   statusTimers.forEach(clearTimeout); statusTimers = [];
   stopLivePoll(); liveOrderId = null; liveOrderNo = null;
-  cart = {}; rating = 0;
+  cart = {}; cartNotes = {}; rating = 0;
   document.querySelectorAll("#starRow button").forEach(function(b){ b.classList.remove("on"); });
   $("feedbackText").value = ""; $("feedbackThanks").classList.add("hidden");
   $("statusView").classList.add("hidden");
@@ -1321,18 +1485,66 @@ $("submitFeedback").addEventListener("click", function(){
 });
 
 /* ================= OWNER / MENU MANAGEMENT ================= */
+/* ================= FIX 2 — MENU MANAGEMENT PIN GATE =================
+   Owner PIN 1234 = full access (add / delete / price / PIN change).
+   Manager PIN 5678 = naam, price aur availability badal sakta hai — delete nahi.
+   Customer menu (QR) bina PIN ke khulta hai — PIN sirf Menu Management par hai.
+   PIN wahi hain jo Delta ne Inventory par lagaye hain (har staff page par aik PIN). */
+var ADMIN_PINS_DEFAULT = { owner: "1234", manager: "5678" };
+function adminPins(){
+  try{ var p = JSON.parse(localStorage.getItem("zaiqa_admin_pins") || "null"); if(p && p.owner && p.manager) return p; }catch(e){}
+  return ADMIN_PINS_DEFAULT;
+}
+var adminRole = null; /* "owner" | "manager" | null */
 function openAdmin(){
+  if(adminRole){ showAdminPanel(); return; }
+  $("pinInput").value = "";
+  $("pinErr").classList.add("hidden");
+  $("pinPanel").classList.remove("hidden");
+  $("pinBack").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  setTimeout(function(){ $("pinInput").focus(); }, 50);
+}
+function showAdminPanel(){
   renderAdmin();
   $("adminPanel").classList.remove("hidden");
   $("adminBack").classList.remove("hidden");
   document.body.style.overflow = "hidden";
 }
 function closeAdmin(){
+  adminRole = null;
   $("adminPanel").classList.add("hidden");
   $("adminBack").classList.add("hidden");
   document.body.style.overflow = "";
 }
+function closePin(){
+  $("pinPanel").classList.add("hidden");
+  $("pinBack").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+function tryPin(){
+  var v = $("pinInput").value.trim();
+  var pins = adminPins();
+  if(v === pins.owner){ adminRole = "owner"; }
+  else if(v === pins.manager){ adminRole = "manager"; }
+  else { $("pinErr").classList.remove("hidden"); $("pinInput").value = ""; $("pinInput").focus(); return; }
+  closePin();
+  showAdminPanel();
+  toast(adminRole === "owner" ? "Owner access — Menu Management khul gaya." : "Manager access — price/naam badal sakte hain, delete nahi.");
+}
 $("adminOpenBtn").addEventListener("click", openAdmin);
+$("pinSubmitBtn").addEventListener("click", tryPin);
+$("pinInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); tryPin(); } });
+$("pinClose").addEventListener("click", closePin);
+$("pinBack").addEventListener("click", closePin);
+$("pinSaveBtn").addEventListener("click", function(){
+  if(adminRole!=="owner"){ toast("PIN sirf Owner badal sakta hai."); return; }
+  var o = $("pinOwnerNew").value.trim(), m = $("pinManagerNew").value.trim();
+  if(!/^\d{4}$/.test(o) || !/^\d{4}$/.test(m)){ toast("Dono PIN 4-digit hone chahiye."); return; }
+  try{ localStorage.setItem("zaiqa_admin_pins", JSON.stringify({ owner: o, manager: m })); }catch(e){}
+  $("pinOwnerNew").value = ""; $("pinManagerNew").value = "";
+  toast("PIN badal gaye hain — agli dafa naye PIN se login karein.");
+});
 $("adminClose").addEventListener("click", closeAdmin);
 $("adminBack").addEventListener("click", closeAdmin);
 
@@ -1343,7 +1555,8 @@ function adminItemRow(m){
     '<span class="a-name"><input type="text" value="' + esc(m.name) + '" aria-label="Item ka naam" /></span>' +
     '<span class="a-price"><input type="number" min="1" step="1" value="' + m.price + '" aria-label="Price (Rs)" /></span>' +
     '<button type="button" class="oos-toggle' + (m.oos ? " on" : "") + '">' + (m.oos ? "Out of Stock" : "Available") + "</button>" +
-    '<button type="button" class="del-btn">Delete</button>';
+    (adminRole==="owner" ? '<button type="button" class="del-btn">Delete</button>' : "") +
+    '<span class="a-kitchen">' + esc(KITCHENS[kitchenOf(m)]) + "</span>";
   var nameIn = row.querySelector(".a-name input");
   var priceIn = row.querySelector(".a-price input");
   nameIn.addEventListener("change", function(){
@@ -1365,15 +1578,17 @@ function adminItemRow(m){
   row.querySelector(".oos-toggle").addEventListener("click", function(){
     m.oos = !m.oos;
     sbSaveItemFields(m, { out_of_stock: m.oos });
-    if(m.oos && cart[m.id]){ delete cart[m.id]; }
+    if(m.oos && cart[m.id]){ delete cart[m.id]; delete cartNotes[m.id]; }
     refreshAll(); renderAdmin();
     toast(m.oos ? (m.name + " Out of Stock ho gaya — customers ko available nahi dikhega.") : (m.name + " wapas Available hai."));
   });
-  row.querySelector(".del-btn").addEventListener("click", function(){
+  var delBtn = row.querySelector(".del-btn");
+  if(delBtn) delBtn.addEventListener("click", function(){
+    if(adminRole!=="owner"){ toast("Delete sirf Owner kar sakta hai."); return; }
     var idx = MENU.indexOf(m);
     if(idx !== -1) MENU.splice(idx, 1);
     sbDeleteItem(m);
-    if(cart[m.id]) delete cart[m.id];
+    if(cart[m.id]){ delete cart[m.id]; delete cartNotes[m.id]; }
     refreshAll(); renderAdmin();
     toast(m.name + " menu se delete ho gaya.");
   });
@@ -1381,6 +1596,7 @@ function adminItemRow(m){
 }
 function renderAdmin(){
   var list = $("adminList"); list.innerHTML = "";
+  $("pinChangeBox").classList.toggle("hidden", adminRole!=="owner");
   CATS.forEach(function(c){
     var items = MENU.filter(function(m){ return m.cat===c.id; });
     if(!items.length) return;
@@ -1407,6 +1623,7 @@ function renderAdmin(){
   });
 }
 $("adminAddBtn").addEventListener("click", function(){
+  if(adminRole!=="owner"){ toast("Naya item sirf Owner add kar sakta hai."); return; }
   var name = $("newItemName").value.trim();
   var price = parseInt($("newItemPrice").value, 10);
   if(!name || !(price > 0)){ toast("Naye item ke liye naam aur sahi price (0 se zyada) likhein."); return; }
@@ -1426,9 +1643,10 @@ $("adminAddBtn").addEventListener("click", function(){
   toast(name + " menu mein add ho gaya — customer menu mein live hai.");
 });
 $("adminResetBtn").addEventListener("click", function(){
+  if(adminRole!=="owner"){ toast("Menu reset sirf Owner kar sakta hai."); return; }
   MENU = JSON.parse(DEFAULT_MENU_JSON);
   DEALS = JSON.parse(DEFAULT_DEALS_JSON);
-  cart = {};
+  cart = {}; cartNotes = {};
   refreshAll(); renderAdmin();
   toast("Menu reset ho gaya — asal 35 dishes aur asal prices wapas aa gayi.");
   loadFromServer();
